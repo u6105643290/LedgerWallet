@@ -1,0 +1,26 @@
+﻿# Builds lourds
+dist/
+installer_out/
+*.zip
+*.exe
+*.7z
+
+# Temp
+_study/
+_asar_extracted/
+*.bak
+*.tmp
+*.log
+index.html.safe
+index.html.pre_drawer.bak
+
+# Node
+node_modules/
+
+# Assets volumineux (garder sources light)
+assets/official_videos/*.webm
+assets/official_fonts/*.woff2
+
+# OS
+Thumbs.db
+.DS_Store

